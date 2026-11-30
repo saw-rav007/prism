@@ -1,16 +1,18 @@
+import { useId } from 'react';
 import { productArt, type ArtInput } from '@/lib/art/art';
 
 // Server component. Renders the ArtSpec as SVG elements (no dangerouslySetInnerHTML).
-// The wrapper keeps a fixed aspect-ratio box so the art never causes layout shift.
-// `viewTransitionName` is set by the caller (listing card / product page) for slice 6.
+// Ids get a per-instance suffix from useId, so the same SKU can appear twice on a page.
+// The aspect-square box keeps layout stable (no CLS). Caller sets viewTransitionName (slice 6).
 export function ProductArt({
   title,
   className,
   ...input
 }: ArtInput & { title: string; className?: string }) {
   const spec = productArt(input);
-  const clip = `${spec.id}-c`;
-  const titleId = `${spec.id}-t`;
+  const uid = `art-${spec.key}-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const clip = `${uid}-c`;
+  const titleId = `${uid}-t`;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -25,20 +27,9 @@ export function ProductArt({
         <path d={spec.silhouette} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-        {spec.shapes.map((s, i) =>
-          s.kind === 'rect' ? (
-            <rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} fill={s.fill} />
-          ) : (
-            <path
-              key={i}
-              d={s.d}
-              fill={s.fill}
-              stroke={s.stroke}
-              strokeWidth={s.strokeWidth}
-              opacity={s.opacity}
-            />
-          ),
-        )}
+        {spec.shapes.map((s, i) => (
+          <path key={i} d={s.d} fill={s.fill} stroke={s.stroke} strokeWidth={s.strokeWidth} opacity={s.opacity} />
+        ))}
       </g>
       <path d={spec.silhouette} fill="none" stroke={spec.outline} strokeWidth={1.2} />
     </svg>
