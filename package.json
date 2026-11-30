@@ -1,0 +1,45 @@
+{
+  "name": "prism",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node --experimental-strip-types src/themes/build.ts",
+    "dev": "next dev -p 3105",
+    "prebuild": "node --experimental-strip-types src/themes/build.ts",
+    "build": "next build",
+    "start": "next start -p 3105",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "node ../_tools/heavy-lock.mjs -- playwright test",
+    "seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --experimental-strip-types src/lib/db/seed-cli.ts",
+    "proof": "node ../_tools/heavy-lock.mjs -- node scripts/proof.mjs",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@neondatabase/serverless": "1.2.2",
+    "drizzle-orm": "0.45.4",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "eslint-plugin-security": "4.2.1",
+    "prettier": "3.10.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

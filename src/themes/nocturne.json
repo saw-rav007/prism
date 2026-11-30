@@ -1,0 +1,40 @@
+{
+  "colour": {
+    "bg": "#101217",
+    "surface": "#191c24",
+    "ink": "#f2f6fa",
+    "muted": "#aeb8c7",
+    "accent": "#4df3f5",
+    "accent-ink": "#101217",
+    "line": "#414a5b",
+    "sale": "#ff9cba",
+    "focus": "#4df3f5"
+  },
+  "type": {
+    "display-family": ["Arial", "sans-serif"],
+    "body-family": ["system-ui", "sans-serif"],
+    "display-weight": 700,
+    "tracking": -0.045,
+    "scale-ratio": 1.2,
+    "case": "upper"
+  },
+  "shape": {
+    "radius": 6,
+    "border-width": 1,
+    "card-elevation": [0, 2, 10, 0, "#00000066"]
+  },
+  "density": {
+    "grid-gap": 12,
+    "card-padding": 14,
+    "listing-columns": 4
+  },
+  "motion": {
+    "duration-scale": 0.8,
+    "easing": [0.2, 0, 0.2, 1],
+    "hover-style": "glow"
+  },
+  "art": {
+    "palette": ["#151922", "#334566", "#4df3f5", "#8f9eff"],
+    "pattern": "waveform"
+  }
+}

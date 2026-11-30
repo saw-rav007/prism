@@ -1,0 +1,40 @@
+{
+  "colour": {
+    "bg": "#f7f5ec",
+    "surface": "#fffdf4",
+    "ink": "#23281e",
+    "muted": "#565c4b",
+    "accent": "#3f5634",
+    "accent-ink": "#ffffff",
+    "line": "#c9c9ba",
+    "sale": "#923d26",
+    "focus": "#3f5634"
+  },
+  "type": {
+    "display-family": ["Georgia", "serif"],
+    "body-family": ["system-ui", "sans-serif"],
+    "display-weight": 400,
+    "tracking": -0.02,
+    "scale-ratio": 1.25,
+    "case": "normal"
+  },
+  "shape": {
+    "radius": 0,
+    "border-width": 1,
+    "card-elevation": [0, 0, 0, 0, "#00000000"]
+  },
+  "density": {
+    "grid-gap": 28,
+    "card-padding": 24,
+    "listing-columns": 3
+  },
+  "motion": {
+    "duration-scale": 1,
+    "easing": [0.25, 0.1, 0.25, 1],
+    "hover-style": "underline"
+  },
+  "art": {
+    "palette": ["#e5dfc8", "#75805c", "#394b34", "#a85237"],
+    "pattern": "topographic"
+  }
+}

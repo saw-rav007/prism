@@ -1,0 +1,87 @@
+/* Generated from src/themes/*.json. */
+[data-brand="fern-and-flint"] {
+  --prism-colour-bg: #f7f5ec;
+  --prism-colour-surface: #fffdf4;
+  --prism-colour-ink: #23281e;
+  --prism-colour-muted: #565c4b;
+  --prism-colour-accent: #3f5634;
+  --prism-colour-accent-ink: #ffffff;
+  --prism-colour-line: #c9c9ba;
+  --prism-colour-sale: #923d26;
+  --prism-colour-focus: #3f5634;
+  --prism-type-display-family: Georgia, serif;
+  --prism-type-body-family: system-ui, sans-serif;
+  --prism-type-display-weight: 400;
+  --prism-type-tracking: -0.02em;
+  --prism-type-scale-ratio: 1.25;
+  --prism-type-case: none;
+  --prism-shape-radius: 0px;
+  --prism-shape-border-width: 1px;
+  --prism-shape-card-elevation: 0px 0px 0px 0px #00000000;
+  --prism-density-grid-gap: 28px;
+  --prism-density-card-padding: 24px;
+  --prism-density-listing-columns: 3;
+  --prism-motion-duration-scale: 1;
+  --prism-motion-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --prism-motion-hover-style: underline;
+  --prism-art-palette: #e5dfc8, #75805c, #394b34, #a85237;
+  --prism-art-pattern: topographic;
+}
+
+[data-brand="nocturne"] {
+  --prism-colour-bg: #101217;
+  --prism-colour-surface: #191c24;
+  --prism-colour-ink: #f2f6fa;
+  --prism-colour-muted: #aeb8c7;
+  --prism-colour-accent: #4df3f5;
+  --prism-colour-accent-ink: #101217;
+  --prism-colour-line: #414a5b;
+  --prism-colour-sale: #ff9cba;
+  --prism-colour-focus: #4df3f5;
+  --prism-type-display-family: Arial, sans-serif;
+  --prism-type-body-family: system-ui, sans-serif;
+  --prism-type-display-weight: 700;
+  --prism-type-tracking: -0.045em;
+  --prism-type-scale-ratio: 1.2;
+  --prism-type-case: uppercase;
+  --prism-shape-radius: 6px;
+  --prism-shape-border-width: 1px;
+  --prism-shape-card-elevation: 0px 2px 10px 0px #00000066;
+  --prism-density-grid-gap: 12px;
+  --prism-density-card-padding: 14px;
+  --prism-density-listing-columns: 4;
+  --prism-motion-duration-scale: 0.8;
+  --prism-motion-easing: cubic-bezier(0.2, 0, 0.2, 1);
+  --prism-motion-hover-style: glow;
+  --prism-art-palette: #151922, #334566, #4df3f5, #8f9eff;
+  --prism-art-pattern: waveform;
+}
+
+[data-brand="paloma"] {
+  --prism-colour-bg: #f5e8d8;
+  --prism-colour-surface: #fff8ee;
+  --prism-colour-ink: #32251f;
+  --prism-colour-muted: #654f46;
+  --prism-colour-accent: #963f2e;
+  --prism-colour-accent-ink: #fff9f2;
+  --prism-colour-line: #d4bba8;
+  --prism-colour-sale: #8d3c38;
+  --prism-colour-focus: #963f2e;
+  --prism-type-display-family: "Trebuchet MS", sans-serif;
+  --prism-type-body-family: system-ui, sans-serif;
+  --prism-type-display-weight: 700;
+  --prism-type-tracking: -0.025em;
+  --prism-type-scale-ratio: 1.25;
+  --prism-type-case: none;
+  --prism-shape-radius: 20px;
+  --prism-shape-border-width: 1px;
+  --prism-shape-card-elevation: 0px 8px 20px 0px #56322319;
+  --prism-density-grid-gap: 32px;
+  --prism-density-card-padding: 24px;
+  --prism-density-listing-columns: 3;
+  --prism-motion-duration-scale: 1.25;
+  --prism-motion-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --prism-motion-hover-style: lift;
+  --prism-art-palette: #f0d8bd, #c8785e, #e9a382, #8b5348;
+  --prism-art-pattern: glaze;
+}

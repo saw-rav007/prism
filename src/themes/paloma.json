@@ -1,0 +1,40 @@
+{
+  "colour": {
+    "bg": "#f5e8d8",
+    "surface": "#fff8ee",
+    "ink": "#32251f",
+    "muted": "#654f46",
+    "accent": "#963f2e",
+    "accent-ink": "#fff9f2",
+    "line": "#d4bba8",
+    "sale": "#8d3c38",
+    "focus": "#963f2e"
+  },
+  "type": {
+    "display-family": ["Trebuchet MS", "sans-serif"],
+    "body-family": ["system-ui", "sans-serif"],
+    "display-weight": 700,
+    "tracking": -0.025,
+    "scale-ratio": 1.25,
+    "case": "normal"
+  },
+  "shape": {
+    "radius": 20,
+    "border-width": 1,
+    "card-elevation": [0, 8, 20, 0, "#56322319"]
+  },
+  "density": {
+    "grid-gap": 32,
+    "card-padding": 24,
+    "listing-columns": 3
+  },
+  "motion": {
+    "duration-scale": 1.25,
+    "easing": [0.22, 1, 0.36, 1],
+    "hover-style": "lift"
+  },
+  "art": {
+    "palette": ["#f0d8bd", "#c8785e", "#e9a382", "#8b5348"],
+    "pattern": "glaze"
+  }
+}

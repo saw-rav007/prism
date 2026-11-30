@@ -1,0 +1,8 @@
+.next/
+.data/
+coverage/
+playwright-report/
+test-results/
+drizzle/
+package-lock.json
+src/styles/themes.css
