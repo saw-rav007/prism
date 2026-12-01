@@ -149,6 +149,8 @@ async function main() {
         filterComputeP95Ms: metric(filterComputeP95Ms, 'ms', 'Nearest-rank p95 of 500 seeded queries rotating through the shipped brand indexes. Timed only createEngine query calls under Node.'),
         inpMsThrottled: metric(inpMsThrottled, 'ms', `Maximum Event Timing duration per interaction ID, then p98 after ${interactions} scripted listing interactions with the worker ready and 4× CDP CPU throttling. Event Timing threshold 16 ms.`),
         indexKbGz: metric(indexKbGz, 'KiB', 'Largest shipped per-brand .idx.gz file measured on disk.'),
+        listingLcpRunsMs: metric(lighthouse.lcpRuns[listing].join(', '), 'ms', 'Simulated-mobile LCP of each of the five Lighthouse runs on the listing page; the runs are not unimodal, so the median can move between them.'),
+        listingLcpObservedMs: metric(Math.round(lighthouse.pages[listing].lcpObservedMs), 'ms', 'Median observed (unsimulated) LCP from the Lighthouse trace on the listing page, local machine.'),
         jsKbInitialGz: metric(jsKbInitialGz, 'KiB', 'Summed gzip level 9 sizes of unique external script tags in the listing HTML, excluding noModule legacy polyfills.'),
         facetCountPropertyTests: metric(unit.propertyCases, 'cases', 'Sum of the seeded case counts named in the passing Vitest A5 property tests for all brands.'),
         themes: metric(themes.length, 'count', 'Counted source theme JSON files in src/themes.'),

@@ -12,9 +12,13 @@ function readMetrics(lhr) {
     cls: lhr.audits['cumulative-layout-shift']?.numericValue,
     tbtMs: lhr.audits['total-blocking-time']?.numericValue,
   };
+  // Observed (unsimulated) LCP from the trace; informational, not part of the score.
+  const observedLcp = lhr.audits.metrics?.details?.items?.[0]?.observedLargestContentfulPaint;
+
   for (const [metric, value] of Object.entries(metrics)) {
     if (!Number.isFinite(value)) throw new Error(`Lighthouse did not report ${metric}`);
   }
+  if (Number.isFinite(observedLcp)) metrics.lcpObservedMs = observedLcp;
   for (const category of ['performance', 'accessibility', 'bestPractices', 'seo']) {
     metrics[category] = Math.round(metrics[category] * 100);
   }
@@ -27,6 +31,7 @@ export async function measureLighthouse(baseURL, pages) {
   const chromePath = process.env.CHROME_PATH ??
     (process.platform === 'win32' ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : undefined);
   const medians = {};
+  const lcpRuns = {};
 
   for (const page of pages) {
     const chrome = await launch({
@@ -59,6 +64,7 @@ export async function measureLighthouse(baseURL, pages) {
       );
       console.log(`  ${page} medians ${JSON.stringify(pageMedian)}`);
       medians[page] = pageMedian;
+      lcpRuns[page] = samples.map((sample) => Math.round(sample.lcpMs));
     } catch (error) {
       throw new Error(`${page}: ${error.message}`, { cause: error });
     } finally {
@@ -72,6 +78,7 @@ export async function measureLighthouse(baseURL, pages) {
   return {
     runs,
     pages: medians,
+    lcpRuns,
     mobile: {
       performance: lowest('performance'),
       accessibility: lowest('accessibility'),
