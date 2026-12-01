@@ -61,3 +61,17 @@ inline SVG with fixed aspect-ratio. View Transitions for listing→product.
 - 2026-12-01 (slice 5, lead): facet value lists and SKU tie-breaks use code-point order
   (`collate "C"` in SQL) so PGlite and Neon (en_US collation) match the worker.
 - 2026-12-01 (slice 5, lead): CSP gains `worker-src 'self'` (strict-dynamic does not cover workers).
+- 2026-12-01 (slice 5 review, lead): catalogue text is **printable ASCII only** (builder rejects
+  anything else); search terms treat everything outside U+0021..U+007E as a separator, are
+  de-duplicated and capped at 8. Makes JS and Postgres case-folding, substring matching and
+  ordering identical on any collation. The index ships pre-gzipped (`/index/<brand>.idx.gz`,
+  inflated in the worker with DecompressionStream), so transfer size never depends on host config.
+  Header area is reserved and grown until it fits (fixes an overlap bug). Decoder validates section
+  types/overlap, dictionary ids and permutations. Worker validates every query (no zod in the
+  worker bundle) and serves exactly one brand. `/api/search` bounds raw size (2 KB), entries (64),
+  known keys only, before parsing. Static scripts get their own CSP (worker policy).
+- Accepted / deferred (slice 5 review): no index version in the URL (a reseed while a tab is open
+  can serve an older snapshot until reload; demo data only changes on the nightly reset); no
+  per-IP rate limit on `/api/search` (Netlify free tier; responses are cacheable 60 s); SSR returns
+  404 for a page past the end while the APIs return an empty page; fallback issues 8 statements per
+  cache miss (to be measured in slice 7); browser verification of A2/A3 is slice 7.

@@ -1,5 +1,5 @@
-// Build step: catalogue (Postgres / PGlite, the source of truth) -> public/index/<brand>.bin
-// Run with: node --experimental-strip-types scripts/build-index.ts
+// Build step: catalogue (Postgres / PGlite, the source of truth) -> public/index/<brand>.idx.gz
+// Run with: npm run index (loads .env / .env.local exactly like `npm run seed` and Next).
 // Fails if the catalogue is empty (run `npm run seed` first) so a build never ships an empty index.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { eq } from 'drizzle-orm';
 import { getDatabase } from '../src/lib/db/db.ts';
 import { attributes, products, variants } from '../src/lib/db/schema.ts';
 import { brands } from '../src/lib/catalogue/brands.ts';
-import { encodeIndex } from '../src/search/index-format.ts';
+import { decodeIndex, encodeIndex } from '../src/search/index-format.ts';
 import type { IndexRow } from '../src/search/types.ts';
 
 const MAX_GZ_KB = 150; // ARCHITECTURE "Data": index <= 150 KB gz per brand
@@ -43,14 +43,21 @@ for (const brand of brands) {
     brand,
     rows.filter((r) => r.brand === brand),
   );
-  const gzKb = gzipSync(bytes, { level: 9 }).length / 1024;
+  // Validate before publishing: decodes with every invariant check and has the expected rows.
+  const check = decodeIndex(bytes);
+  if (check.count === 0 || check.brand !== brand) {
+    console.error(`build-index: ${brand} index failed validation.`);
+    process.exit(1);
+  }
+  const gz = gzipSync(bytes, { level: 9 });
+  const gzKb = gz.length / 1024;
   if (gzKb > MAX_GZ_KB) {
     console.error(`build-index: ${brand} index is ${gzKb.toFixed(1)} KB gz (budget ${MAX_GZ_KB}).`);
     process.exit(1);
   }
-  // Brand comes from the fixed enum.
+  // Brand comes from the fixed enum. Shipped pre-compressed: the worker inflates it, so transfer size = gz size on any host.
   // eslint-disable-next-line security/detect-non-literal-fs-filename
-  writeFileSync(`public/index/${brand}.bin`, bytes);
-  console.log(`build-index: ${brand} ${bytes.length} bytes, ${gzKb.toFixed(1)} KB gz`);
+  writeFileSync(`public/index/${brand}.idx.gz`, gz);
+  console.log(`build-index: ${brand} ${bytes.length} bytes raw, ${gzKb.toFixed(1)} KB transferred`);
 }
 process.exit(0);

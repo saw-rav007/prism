@@ -2,7 +2,7 @@
 // deliberately naive reference implementation of SearchQuery semantics (no bitsets, no indexes).
 
 import { generateCatalogue } from '@/lib/db/seed';
-import { FACETS, PAGE_SIZE, SORTS, compareCodePoints, type IndexRow, type SearchQuery, type SearchResult } from './types';
+import { FACETS, PAGE_SIZE, SORTS, type IndexRow, type SearchQuery, type SearchResult } from './types';
 
 export function catalogueRows(): IndexRow[] {
   const { products, variants, attributes } = generateCatalogue();
@@ -95,7 +95,18 @@ export function randomQuery(rows: IndexRow[], r: ReturnType<typeof rng>): Search
 }
 
 export function naiveSearch(rows: IndexRow[], q: SearchQuery): SearchResult {
-  const terms = q.q.toLowerCase().split(/\s+/).filter(Boolean);
+  // Independent restatement of searchTerms(): non-printable-ASCII is a separator, dedupe, cap 8.
+  const terms = [
+    ...new Set(
+      q.q
+        .split('')
+        .map((ch) => (ch.charCodeAt(0) >= 0x21 && ch.charCodeAt(0) <= 0x7e ? ch : ' '))
+        .join('')
+        .toLowerCase()
+        .split(' ')
+        .filter(Boolean),
+    ),
+  ].slice(0, 8);
   const scope = rows.filter((x) => x.category === q.category);
   const matches = (x: IndexRow, omit?: string) =>
     terms.every((t) => [x.title, x.sku, x.colour, x.material, x.size].some((f) => f.toLowerCase().includes(t))) &&
@@ -112,11 +123,12 @@ export function naiveSearch(rows: IndexRow[], q: SearchQuery): SearchResult {
     'price-desc': (x: IndexRow) => -x.priceCents,
     rating: (x: IndexRow) => -x.ratingTenths,
   }[q.sort];
-  hits.sort((a, b) => key(a) - key(b) || compareCodePoints(a.sku, b.sku));
+  // Byte-order tie-break, independent of the production comparator.
+  hits.sort((a, b) => key(a) - key(b) || Buffer.compare(Buffer.from(a.sku), Buffer.from(b.sku)));
 
   const facets = Object.fromEntries(
     FACETS.map((f) => {
-      const present = [...new Set(scope.map((x) => x[f]))].sort(compareCodePoints);
+      const present = [...new Set(scope.map((x) => x[f]))].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
       const counted = scope.filter((x) => matches(x, f));
       return [f, present.map((value) => ({ value, count: counted.filter((x) => x[f] === value).length }))];
     }),

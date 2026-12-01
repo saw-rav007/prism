@@ -4,18 +4,34 @@ import { searchCatalogue } from '@/search/sql';
 
 // SQL fallback for listing queries before the client index loads (ARCHITECTURE "Query engine").
 // Same SearchResult shape as the worker. Read-only, validated input, synthetic catalogue.
+// Bounded before any parsing work: raw query length, entry count, known keys only.
+
+const MAX_QUERY_BYTES = 2048;
+const MAX_ENTRIES = 64;
+const KNOWN = new Set(['brand', 'category', 'q', 'sort', 'page', 'colour', 'material', 'size', 'min', 'max', 'stock', 'rating']);
+const REPEATABLE = new Set(['colour', 'material', 'size']);
+
+const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
+
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
-  const brand = brandParam.safeParse(url.searchParams.get('brand'));
-  const category = categoryParam.safeParse(url.searchParams.get('category'));
-  if (!brand.success || !category.success) {
-    return NextResponse.json({ error: 'brand and category are required' }, { status: 400 });
-  }
+  if (url.search.length > MAX_QUERY_BYTES) return bad('query too long');
+
   const params: Record<string, string | string[]> = {};
-  for (const key of new Set(url.searchParams.keys())) {
-    const all = url.searchParams.getAll(key);
-    params[key] = all.length === 1 ? all[0]! : all;
+  let entries = 0;
+  for (const [key, value] of url.searchParams) {
+    if (++entries > MAX_ENTRIES) return bad('too many parameters');
+    if (!KNOWN.has(key)) return bad(`unknown parameter ${key.slice(0, 20)}`);
+    const existing = params[key];
+    if (existing === undefined) params[key] = value;
+    else if (!REPEATABLE.has(key)) return bad(`${key} given twice`);
+    else params[key] = Array.isArray(existing) ? [...existing, value] : [existing, value];
   }
+
+  const brand = brandParam.safeParse(params.brand);
+  const category = categoryParam.safeParse(params.category);
+  if (!brand.success || !category.success) return bad('brand and category are required');
+
   const filters = readListingParams(params);
   const result = await searchCatalogue(brand.data, { ...filters, category: category.data });
   return NextResponse.json(result, {

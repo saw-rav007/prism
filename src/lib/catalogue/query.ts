@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { z } from 'zod';
 import { getDatabase } from '@/lib/db/db';
 import { attributes, categories, products, variants } from '@/lib/db/schema';
+import { searchTerms } from '@/search/types';
 import { brands, type Brand } from './brands';
 
 export const brandParam = z.enum(brands);
@@ -22,7 +23,12 @@ export const sorts = {
   rating: 'Highest rated',
 };
 
-const facetValue = z.string().trim().min(1).max(80);
+const facetValue = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[\x20-\x7e]+$/);
 const priceCents = z
   .string()
   .max(11)
@@ -142,7 +148,7 @@ export function listingWhere(
   filters: Omit<ListingParams, 'sort' | 'page'>,
   omit?: FacetName,
 ) {
-  const terms = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = searchTerms(filters.q);
   return and(
     eq(products.brand, brand),
     eq(products.category, category),
@@ -179,7 +185,7 @@ export async function getListing(brand: Brand, category: string, filters: Listin
   const [items, [total], [facets]] = await Promise.all([
     catalogueRows()
       .where(where)
-      .orderBy(order[filters.sort], variants.sku)
+      .orderBy(order[filters.sort], sql`${variants.sku} collate "C"`)
       .limit(pageSize)
       .offset((filters.page - 1) * pageSize),
     db
@@ -192,13 +198,13 @@ export async function getListing(brand: Brand, category: string, filters: Listin
       .select({
         colour: sql<
           string[]
-        >`coalesce(json_agg(distinct ${attributes.colour} order by ${attributes.colour}), '[]')`,
+        >`coalesce(json_agg(distinct ${attributes.colour} collate "C" order by ${attributes.colour} collate "C"), '[]')`,
         material: sql<
           string[]
-        >`coalesce(json_agg(distinct ${attributes.material} order by ${attributes.material}), '[]')`,
+        >`coalesce(json_agg(distinct ${attributes.material} collate "C" order by ${attributes.material} collate "C"), '[]')`,
         size: sql<
           string[]
-        >`coalesce(json_agg(distinct ${attributes.size} order by ${attributes.size}), '[]')`,
+        >`coalesce(json_agg(distinct ${attributes.size} collate "C" order by ${attributes.size} collate "C"), '[]')`,
       })
       .from(products)
       .innerJoin(variants, eq(variants.productId, products.id))

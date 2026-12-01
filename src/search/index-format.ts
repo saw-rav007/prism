@@ -74,8 +74,12 @@ function dictOf(values: string[]): string[] {
   return dict;
 }
 
+// Catalogue text must be printable ASCII. That keeps case-folding, substring matching and
+// ordering identical between JavaScript and every Postgres collation (ARCHITECTURE Decision log)
+// and reserves tab / newline / U+0001 as separators.
+const PRINTABLE_ASCII = /^[\x20-\x7e]*$/;
 function checkString(s: string, what: string) {
-  if (/[\t\n]/.test(s)) throw new Error(`${what} contains a tab or newline: ${JSON.stringify(s)}`);
+  if (!PRINTABLE_ASCII.test(s)) throw new Error(`${what} is not printable ASCII: ${JSON.stringify(s)}`);
 }
 
 export function encodeIndex(brand: string, input: IndexRow[]): Uint8Array {
@@ -89,8 +93,7 @@ export function encodeIndex(brand: string, input: IndexRow[]): Uint8Array {
     if (!Number.isInteger(r.stock) || r.stock < 0 || r.stock > 0xffff) throw new Error(`bad stock ${r.sku}`);
     if (!Number.isInteger(r.ratingTenths) || r.ratingTenths < 0 || r.ratingTenths > 50) throw new Error(`bad rating ${r.sku}`);
     if (!Number.isInteger(r.popularity) || r.popularity < 0) throw new Error(`bad popularity ${r.sku}`);
-    checkString(r.sku, 'sku');
-    checkString(r.title, 'title');
+    for (const key of ['sku', 'title', 'category', 'colour', 'material', 'size'] as const) checkString(r[key], key);
   }
 
   const dicts: Dicts = {
@@ -127,11 +130,13 @@ export function encodeIndex(brand: string, input: IndexRow[]): Uint8Array {
     strings: new TextEncoder().encode(rows.map((r) => `${r.sku}\t${r.title}\n`).join('')),
   };
 
-  // Header offsets depend on the header length; iterate until stable (2 passes in practice).
-  let headerBytes = new Uint8Array(0);
+  // Sections start after a reserved header area. Grow the reservation until the serialized
+  // header (whose offsets depend on the reservation) fits inside it; pad the rest with spaces.
+  let reserve = 1024;
   let header!: IndexHeader;
-  for (let pass = 0; pass < 4; pass++) {
-    let offset = 8 + align4(headerBytes.length);
+  let headerBytes!: Uint8Array;
+  for (;;) {
+    let offset = 8 + reserve;
     const sections = {} as Record<SectionName, Section>;
     for (const name of SECTIONS) {
       const col = columns[name];
@@ -140,11 +145,10 @@ export function encodeIndex(brand: string, input: IndexRow[]): Uint8Array {
       offset = align4(offset + col.byteLength);
     }
     header = { v: INDEX_VERSION, brand, count: n, dicts, sections };
-    const next = new TextEncoder().encode(JSON.stringify(header));
-    if (next.length === headerBytes.length) break;
-    headerBytes = next;
+    headerBytes = new TextEncoder().encode(JSON.stringify(header));
+    if (headerBytes.length <= reserve) break;
+    reserve = align4(headerBytes.length * 2);
   }
-  headerBytes = new TextEncoder().encode(JSON.stringify(header));
 
   const last = header.sections.strings;
   const out = new Uint8Array(align4(last.offset + last.length));
@@ -152,6 +156,7 @@ export function encodeIndex(brand: string, input: IndexRow[]): Uint8Array {
   view.setUint32(0, MAGIC, true);
   view.setUint32(4, headerBytes.length, true);
   out.set(headerBytes, 8);
+  if (header.sections.price.offset < 8 + headerBytes.length) throw new Error('header overlaps data');
   for (const name of SECTIONS) {
     const col = columns[name];
     out.set(new Uint8Array(col.buffer, col.byteOffset, col.byteLength), header.sections[name].offset);
@@ -161,11 +166,10 @@ export function encodeIndex(brand: string, input: IndexRow[]): Uint8Array {
 
 export function decodeIndex(input: ArrayBuffer | Uint8Array): CatalogueIndex {
   // Typed-array views need the section offset to be aligned in the underlying buffer.
+  // Copy exactly the supplied byte range (Node Buffer#slice aliases, so use the Uint8Array method).
   const buffer =
     input instanceof Uint8Array
-      ? input.byteOffset % 4 === 0
-        ? (input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength) as ArrayBuffer)
-        : (input.slice().buffer as ArrayBuffer)
+      ? (Uint8Array.prototype.slice.call(input).buffer as ArrayBuffer)
       : input;
   const view = new DataView(buffer);
   if (buffer.byteLength < 8 || view.getUint32(0, true) !== MAGIC) throw new Error('not a Prism index');
@@ -174,11 +178,28 @@ export function decodeIndex(input: ArrayBuffer | Uint8Array): CatalogueIndex {
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, headerLength))) as IndexHeader;
   if (header.v !== INDEX_VERSION) throw new Error(`index version ${header.v} unsupported`);
 
+  if (!header.sections || !header.dicts || !Number.isInteger(header.count) || header.count < 0 || header.count > 0xffff) {
+    throw new Error('bad index header');
+  }
+  const typeOf = { 1: 'u8', 2: 'u16', 4: 'u32' } as const;
+  const ranges: Array<[number, number]> = [];
   const section = <T>(name: SectionName, Ctor: { new (b: ArrayBuffer, o: number, l: number): T; BYTES_PER_ELEMENT: number }) => {
     const s = header.sections[name];
-    if (!s || s.offset % 4 !== 0 || s.offset + s.length * Ctor.BYTES_PER_ELEMENT > buffer.byteLength) {
+    const bytes = s ? s.length * Ctor.BYTES_PER_ELEMENT : 0;
+    if (
+      !s ||
+      s.type !== typeOf[Ctor.BYTES_PER_ELEMENT as 1 | 2 | 4] ||
+      !Number.isInteger(s.offset) ||
+      !Number.isInteger(s.length) ||
+      s.length < 0 ||
+      s.offset % 4 !== 0 ||
+      s.offset < 8 + headerLength ||
+      s.offset + bytes > buffer.byteLength
+    ) {
       throw new Error(`bad section ${name}`);
     }
+    for (const [a, b] of ranges) if (s.offset < b && a < s.offset + bytes) throw new Error(`section ${name} overlaps`);
+    ranges.push([s.offset, s.offset + bytes]);
     return new Ctor(buffer, s.offset, s.length);
   };
 
@@ -190,6 +211,7 @@ export function decodeIndex(input: ArrayBuffer | Uint8Array): CatalogueIndex {
   const title: string[] = [];
   for (const line of lines) {
     const tab = line.indexOf('\t');
+    if (tab <= 0) throw new Error('bad string block');
     sku.push(line.slice(0, tab));
     title.push(line.slice(tab + 1));
   }
@@ -215,6 +237,18 @@ export function decodeIndex(input: ArrayBuffer | Uint8Array): CatalogueIndex {
   };
   for (const name of ['price', 'stock', 'rating', 'popularity', 'category', 'colour', 'material', 'size', 'sortPopular', 'sortPrice', 'sortPriceDesc', 'sortRating'] as const) {
     if (index[name].length !== header.count) throw new Error(`section ${name} has the wrong length`);
+  }
+  for (const name of ['category', 'colour', 'material', 'size'] as const) {
+    const dict = index.dicts[name];
+    if (!Array.isArray(dict) || dict.some((v) => typeof v !== 'string')) throw new Error(`bad ${name} dictionary`);
+    for (const id of index[name]) if (id >= dict.length) throw new Error(`${name} id out of range`);
+  }
+  for (const name of ['sortPopular', 'sortPrice', 'sortPriceDesc', 'sortRating'] as const) {
+    const seen = new Uint8Array(header.count);
+    for (const row of index[name]) {
+      if (row >= header.count || seen[row]) throw new Error(`${name} is not a permutation`);
+      seen[row] = 1;
+    }
   }
   return index;
 }

@@ -48,12 +48,19 @@ export type SearchResult = {
 // The catalogue row the index is built from (one per SKU).
 export type IndexRow = SearchItem & { ratingTenths: number; popularity: number };
 
-// Search terms exactly as both back ends split them.
+export const MAX_TERMS = 8;
+
+// Search terms exactly as both back ends use them. Anything outside printable ASCII becomes a
+// separator (the catalogue is ASCII-only, enforced by the index builder), so JS and Postgres
+// case-folding agree and a term can never contain a field separator. Terms are lowercased,
+// de-duplicated and capped at MAX_TERMS.
 export function searchTerms(q: string): string[] {
-  return q
+  const terms = q
+    .replace(/[^\x21-\x7e]+/g, ' ')
     .toLowerCase()
-    .split(/\s+/)
+    .split(' ')
     .filter(Boolean);
+  return [...new Set(terms)].slice(0, MAX_TERMS);
 }
 
 export function compareCodePoints(a: string, b: string): number {

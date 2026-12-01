@@ -46,7 +46,7 @@ describe('index format', () => {
     expect(() => decodeIndex(new Uint8Array(16))).toThrow(/not a Prism index/);
     const bytes = encodeIndex('paloma', byBrand.paloma!);
     expect(() => decodeIndex(bytes.subarray(0, 200))).toThrow();
-    expect(() => encodeIndex('paloma', [{ ...byBrand.paloma![0]!, title: 'a\nb' }])).toThrow(/newline/);
+    expect(() => encodeIndex('paloma', [{ ...byBrand.paloma![0]!, title: 'a\nb' }])).toThrow(/ASCII/);
     expect(() => encodeIndex('paloma', byBrand.nocturne!)).toThrow(/not paloma/);
   });
 
