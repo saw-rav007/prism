@@ -1,0 +1,26 @@
+{
+  "name": "prism",
+  "repo": "saw-rav007/prism",
+  "branch": "main",
+  "netlifySite": "shipwright-prism",
+  "neon": {
+    "region": "aws-us-east-2",
+    "database": "prism",
+    "roles": [
+      { "name": "prism_owner", "kind": "owner" },
+      { "name": "prism_reader", "kind": "app" }
+    ]
+  },
+  "env": [
+    { "key": "DEMO_MODE", "value": "1" },
+    { "key": "DATABASE_URL", "from": "neon:prism_reader:pooled" }
+  ],
+  "setup": [
+    {
+      "run": "node --experimental-strip-types deploy/neon-seed.ts",
+      "env": { "DATABASE_URL": "neon:prism_owner:direct", "PRISM_READER_ROLE": "prism_reader" }
+    }
+  ],
+  "smoke": ["/", "/fern-and-flint", "/fern-and-flint/c/packs"],
+  "toolbar": "off"
+}
