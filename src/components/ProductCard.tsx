@@ -1,13 +1,24 @@
 import Link from 'next/link';
-import type { CatalogueItem } from '@/lib/catalogue/query';
+import { ViewTransition } from 'react';
+import type { SearchItem } from '@/search/types';
 import { formatPrice } from '@/lib/catalogue/price';
 import { ProductArt } from './ProductArt';
 
-export function ProductCard({ item }: { item: CatalogueItem }) {
+// Shared by the server-rendered first page and the client grid, so both produce the same markup.
+// The art carries a view-transition name that the product page reuses (listing -> product).
+export function artTransitionName(sku: string) {
+  return `art-${sku.replace(/[^A-Za-z0-9-]/g, '-')}`;
+}
+
+export function ProductCard({ item }: { item: SearchItem }) {
   return (
-    <article className="product-card">
+    <article className="product-card" data-sku={item.sku}>
       <Link href={`/${item.brand}/p/${item.sku}`} prefetch={false}>
-        <ProductArt {...item} title={`${item.title} in ${item.colour}`} />
+        <ViewTransition name={artTransitionName(item.sku)}>
+          <div className="card-art">
+            <ProductArt {...item} title={`${item.title} in ${item.colour}`} />
+          </div>
+        </ViewTransition>
         <div className="card-copy">
           <h3>{item.title}</h3>
           <p className="muted">

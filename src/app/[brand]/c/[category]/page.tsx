@@ -1,15 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ProductCard } from '@/components/ProductCard';
-import { ListingFilters, ListingSearch } from '@/components/listing/ListingFilters';
+import { ListingApp } from '@/components/listing/ListingApp';
+import { searchCatalogue } from '@/search/sql';
+import { PAGE_SIZE } from '@/search/types';
 import { brandDetails } from '@/lib/catalogue/brands';
 import {
   brandParam,
   categoryParam,
   getCategories,
-  getListing,
-  listingEntries,
-  pageSize,
   readListingParams,
 } from '@/lib/catalogue/query';
 
@@ -39,16 +37,11 @@ export default async function ListingPage({ params, searchParams }: Props) {
   const { brand, categories, category } = await readCategory(params);
   const base = `/${brand}/c`;
   const path = `${base}/${category.slug}`;
-  const filters = readListingParams(await searchParams);
-  const { items, total, facets } = await getListing(brand, category.slug, filters);
-  const lastPage = Math.max(1, Math.ceil(total / pageSize));
-  if (filters.page > lastPage) notFound();
-
-  function pageHref(page: number) {
-    const query = new URLSearchParams(listingEntries(filters));
-    if (page > 1) query.set('page', String(page));
-    return query.size ? `${path}?${query}` : path;
-  }
+  const query = { ...readListingParams(await searchParams), category: category.slug };
+  // Same query engine contract as the worker and /api/search (SearchResult incl. facet counts).
+  const result = await searchCatalogue(brand, query);
+  const lastPage = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  if (query.page > lastPage) notFound();
 
   return (
     <main className="shell section-space">
@@ -56,60 +49,14 @@ export default async function ListingPage({ params, searchParams }: Props) {
         <Link href={`/${brand}`}>{brandDetails[brand].name}</Link> / Collections
       </p>
       <h1>{category.name}</h1>
-      <div className="listing-layout">
-        <ListingFilters
-          key={pageHref(filters.page)}
-          path={path}
-          filters={filters}
-          options={facets ?? { colour: [], material: [], size: [] }}
-          categories={categories.map(({ slug, name }) => ({
-            href: `${base}/${slug}`,
-            label: name,
-          }))}
-        />
-        <section aria-labelledby="results-title">
-          <ListingSearch key={pageHref(filters.page)} path={path} filters={filters} />
-          <h2 className="listing-count" id="results-title" aria-live="polite">
-            {total.toLocaleString('en-US')} {total === 1 ? 'result' : 'results'}
-          </h2>
-          {items.length ? (
-            <div className="listing-grid">
-              {items.map((item) => (
-                <ProductCard key={item.sku} item={item} />
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">
-              No matching products. Try another search or clear the filters.
-            </p>
-          )}
-          {lastPage > 1 && (
-            <nav className="pagination actions" aria-label="Result pages">
-              {filters.page > 1 && (
-                <Link
-                  className="button button-secondary"
-                  href={pageHref(filters.page - 1)}
-                  rel="prev"
-                >
-                  Previous
-                </Link>
-              )}
-              <span>
-                Page {filters.page} of {lastPage}
-              </span>
-              {filters.page < lastPage && (
-                <Link
-                  className="button button-secondary"
-                  href={pageHref(filters.page + 1)}
-                  rel="next"
-                >
-                  Next
-                </Link>
-              )}
-            </nav>
-          )}
-        </section>
-      </div>
+      <ListingApp
+        brand={brand}
+        category={category.slug}
+        path={path}
+        categories={categories.map(({ slug, name }) => ({ href: `${base}/${slug}`, label: name }))}
+        initialQuery={query}
+        initialResult={result}
+      />
     </main>
   );
 }

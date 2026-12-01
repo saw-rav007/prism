@@ -12,7 +12,6 @@
 import fernAndFlint from '../../themes/fern-and-flint.json';
 import nocturne from '../../themes/nocturne.json';
 import paloma from '../../themes/paloma.json';
-import { parseTheme } from '../../themes/compiler';
 import type { Brand } from '../catalogue/brands';
 
 export type ArtInput = {
@@ -41,15 +40,16 @@ export type ArtSpec = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Theme art tokens (validated by the same schema the theme compiler uses).
+// Theme art tokens. The full theme schema is enforced by the theme compiler at build time
+// (src/themes/compiler.ts); this module also runs in the browser, so it only re-checks the two
+// fields it uses instead of pulling zod into the client bundle.
 
 type ArtTokens = { palette: readonly [string, string, string, string]; pattern: string };
 
-function artTokens(raw: unknown): ArtTokens {
-  const theme = parseTheme(raw);
-  const p = theme.art.palette;
-  if (p.length < 4) throw new Error('art.palette needs 4 colours');
-  return { palette: [p[0]!, p[1]!, p[2]!, p[3]!], pattern: theme.art.pattern };
+function artTokens(raw: { art: { palette: string[]; pattern: string } }): ArtTokens {
+  const p = raw.art.palette;
+  if (p.length < 4 || p.some((c) => !/^#[0-9a-f]{6}$/i.test(c))) throw new Error('art.palette needs 4 hex colours');
+  return { palette: [p[0]!, p[1]!, p[2]!, p[3]!], pattern: raw.art.pattern };
 }
 
 export const BRAND_ART: Record<Brand, ArtTokens> = {

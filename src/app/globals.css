@@ -66,7 +66,7 @@
 .store :is(input, select) {
   accent-color: var(--accent);
 }
-.store :is(input:not([type]), input[type='number'], input[type='search'], select) {
+.store :is(input:not([type]), input[type='text'], input[type='number'], input[type='search'], select) {
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: 0.45rem 0.6rem;
@@ -550,5 +550,34 @@
   }
   [data-brand='paloma'] .product-card:hover {
     translate: none;
+  }
+}
+
+/* Slice 6: client listing */
+.card-art {
+  display: block;
+}
+.facet-count {
+  color: var(--prism-colour-muted, currentColor);
+  font-variant-numeric: tabular-nums;
+}
+.listing-count {
+  font-variant-numeric: tabular-nums;
+}
+[aria-busy='true'] .listing-grid {
+  opacity: 0.85;
+  transition: opacity 120ms;
+}
+::view-transition-group(*) {
+  animation-duration: calc(260ms * var(--prism-motion-duration-scale, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  [aria-busy='true'] .listing-grid {
+    transition: none;
   }
 }

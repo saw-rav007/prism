@@ -110,7 +110,7 @@ export function createEngine(index: CatalogueIndex): Engine {
 
   function item(row: number): SearchItem {
     return {
-      brand: index.brand,
+      brand: index.brand as SearchItem['brand'],
       category: index.dicts.category[index.category[row]!]!,
       title: index.title[row]!,
       sku: index.sku[row]!,

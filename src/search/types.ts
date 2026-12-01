@@ -1,3 +1,5 @@
+import type { Brand } from '@/lib/catalogue/brands';
+
 // Shared shapes for the client index, the worker engine and the /api/search SQL fallback.
 // Both back ends must return identical SearchResult values for the same SearchQuery
 // (checked by src/search/parity.test.ts).
@@ -23,7 +25,7 @@ export type SearchQuery = {
 };
 
 export type SearchItem = {
-  brand: string;
+  brand: Brand;
   category: string;
   title: string;
   sku: string;
