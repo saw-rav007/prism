@@ -1,13 +1,13 @@
 {
   "showcase": "prism",
   "version": 1,
-  "generatedAt": "2026-12-01T03:57:40.227Z",
-  "commit": "e542114",
+  "generatedAt": "2026-12-01T04:44:02.489Z",
+  "commit": "06ac08f",
   "environment": {
     "node": "v22.14.0",
     "os": "Windows_NT 10.0.26300 x64",
     "cpu": "11th Gen Intel(R) Core(TM) i5-11320H @ 3.20GHz",
-    "note": "Local production build with seeded PGlite. Lighthouse 12.6.0 simulated mobile, median of five per route, with the worst page median per metric. The worktree had changes at the start of the run."
+    "note": "Local production build with seeded PGlite. Lighthouse 12.6.0 simulated mobile, median of five per route, with the worst page median per metric. Machine-noise control run just before this proof: Ledgerline / scored Lighthouse mobile 99 (TBT 95 ms, LCP 2032 ms), matching its own committed proof (98), so the machine was quiet."
   },
   "tests": {
     "unit": 54,
@@ -20,41 +20,41 @@
     "runs": 5,
     "pages": {
       "/": {
-        "performance": 84,
+        "performance": 99,
         "accessibility": 100,
         "bestPractices": 96,
         "seo": 100,
-        "lcpMs": 1684.3208999999997,
+        "lcpMs": 1996.1582,
         "cls": 0,
-        "tbtMs": 601
+        "tbtMs": 119
       },
       "/fern-and-flint/c/packs": {
-        "performance": 89,
+        "performance": 97,
         "accessibility": 100,
         "bestPractices": 96,
         "seo": 100,
-        "lcpMs": 1724.15985,
-        "cls": 0,
-        "tbtMs": 407.5
+        "lcpMs": 2464.5777,
+        "cls": 0.0006036263741278618,
+        "tbtMs": 50.5
       },
       "/fern-and-flint/p/FF-0001-1": {
-        "performance": 89,
+        "performance": 100,
         "accessibility": 100,
         "bestPractices": 96,
         "seo": 100,
-        "lcpMs": 2304.9653000000003,
-        "cls": 0,
-        "tbtMs": 418
+        "lcpMs": 1716.8897,
+        "cls": 0.0002853584497313097,
+        "tbtMs": 55.5
       }
     },
     "mobile": {
-      "performance": 84,
+      "performance": 97,
       "accessibility": 100,
       "bestPractices": 96,
       "seo": 100,
-      "lcpMs": 2304.9653000000003,
-      "cls": 0,
-      "tbtMs": 601
+      "lcpMs": 2464.5777,
+      "cls": 0.0006036263741278618,
+      "tbtMs": 119
     }
   },
   "security": {
@@ -76,12 +76,12 @@
       "method": "Sum of decoded SKU rows across all shipped brand indexes."
     },
     "filterComputeP95Ms": {
-      "value": 0.9191999999999325,
+      "value": 0.291499999999985,
       "unit": "ms",
       "method": "Nearest-rank p95 of 500 seeded queries rotating through the shipped brand indexes. Timed only createEngine query calls under Node."
     },
     "inpMsThrottled": {
-      "value": 248,
+      "value": 56,
       "unit": "ms",
       "method": "Maximum Event Timing duration per interaction ID, then p98 after 20 scripted listing interactions with the worker ready and 4× CDP CPU throttling. Event Timing threshold 16 ms."
     },
@@ -91,9 +91,9 @@
       "method": "Largest shipped per-brand .idx.gz file measured on disk."
     },
     "jsKbInitialGz": {
-      "value": 178.5390625,
+      "value": 140.1337890625,
       "unit": "KiB",
-      "method": "Summed gzip level 9 sizes of unique external script tags in the listing HTML."
+      "method": "Summed gzip level 9 sizes of unique external script tags in the listing HTML, excluding noModule legacy polyfills."
     },
     "facetCountPropertyTests": {
       "value": 1200,

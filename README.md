@@ -64,19 +64,23 @@ The e2e and proof scripts use the shared heavy-job lock from the parent `demos` 
 
 ## Measured status
 
-The [committed proof](proof/proof.json) used a local production build with seeded PGlite.
-It covers 10,000 synthetic SKUs and records 54 Vitest tests and 12 Playwright tests passing.
-The Node query-engine benchmark measured approximately 0.919 ms p95. The worst mobile
-Lighthouse page median reported accessibility 100 and CLS 0.
+The [committed proof](proof/proof.json) used a local production build with seeded PGlite on a
+quiet machine (a Ledgerline control run just before it matched Ledgerline's own proof).
+Lighthouse simulated mobile, median of five runs per page.
 
-| Missed target | Recorded result | Required |
-| --- | --- | --- |
-| Lighthouse mobile performance | 84 on home, 89 on the listing, 89 on the product page | ≥95 on each page |
-| Scripted INP at 4× CPU throttle | 248 ms | <100 ms |
-| Mobile LCP | Approximately 2.30 s on the product page | <2.0 s |
+| Target | Recorded result | Required | Met |
+| --- | --- | --- | --- |
+| Lighthouse mobile performance | 99 home, 97 listing, 100 product | ≥95 on each page | yes |
+| Lighthouse accessibility | 100 on each page | 100 | yes |
+| CLS | 0.0006 worst page | <0.05 | yes |
+| Scripted INP at 4× CPU throttle | 56 ms | <100 ms | yes |
+| Filter compute p95 (10,000 SKUs) | 0.29 ms | <50 ms | yes |
+| Mobile LCP | 1.996 s home, 1.717 s product, **2.465 s listing** | <2.0 s | **no (listing)** |
 
-Background load affected this run. Repeat `npm run proof` on a quiet machine before
-publishing measurements. The committed proof predates the home walkthrough, and deployment
-on real Netlify and Neon is untested. See the [case study](CASE_STUDY.md) for measurement details.
+Listing LCP is the open item: its document carries 24 server-rendered cards with inline SVG
+art, which the RSC payload repeats. Also measured: 54 Vitest and 12 Playwright tests passing,
+1,200 facet-count property cases, initial listing JavaScript 140.13 KiB gzip, largest
+per-brand index 44.85 KiB gzip. Deployment on real Netlify and Neon is untested. See the
+[case study](CASE_STUDY.md) for how INP went from 248 ms to 56 ms.
 
 [MIT license](LICENSE).

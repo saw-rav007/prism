@@ -27,28 +27,30 @@ meeting measurable performance targets.
 | Metric | Result | Method |
 | --- | --- | --- |
 | Catalogue and themes | 10,000 synthetic SKUs across 3 themes | Decoded shipped indexes and source theme files |
-| Filter compute p95 | Approximately 0.919 ms | Query-engine calls timed under Node over 500 seeded queries |
-| Largest per-brand index | Approximately 44.85 KiB gzip | Shipped index size on disk |
-| Initial listing JavaScript | Approximately 178.53 KiB gzip | On-disk scripts referenced by the listing HTML, compressed for measurement |
+| Filter compute p95 | 0.29 ms | Query-engine calls timed under Node over 500 seeded queries |
+| Interaction to Next Paint | 56 ms at 4× CPU throttle | 20 scripted facet, search and sort interactions, Event Timing p98 |
+| Lighthouse mobile performance | 99 home, 97 listing, 100 product | Simulated mobile, median of five per page |
+| Mobile accessibility and layout shift | Accessibility 100, worst CLS 0.0006 | Worst page medians across the audited routes |
+| Largest per-brand index | 44.85 KiB gzip | Shipped index size on disk |
+| Initial listing JavaScript | 140.13 KiB gzip | Scripts referenced by the listing HTML, excluding noModule polyfills |
 | Facet-count properties | 1,200 seeded cases | Compared against a naive filter across the brands |
-| Mobile accessibility and layout shift | Lighthouse accessibility 100 and CLS 0 | Worst page medians across the audited routes |
 | Automated tests | 54 Vitest tests and 12 Playwright tests passed | Local proof run |
 
-The local production build used seeded PGlite. Lighthouse simulated mobile and took the
-median of five runs per page. The proof predates the home walkthrough.
+The local production build used seeded PGlite. A Ledgerline control run just before the proof
+matched Ledgerline's own committed score, so the machine was quiet.
 
-### Missed targets
+### How INP went from 248 ms to 56 ms
 
-- **Lighthouse mobile performance.** The home page scored 84, the listing 89 and the product
-  page 89. All missed the ≥95 target.
-- **Throttled INP.** The scripted listing run measured 248 ms with the worker ready under
-  4× CPU throttle. It missed the <100 ms target.
-- **Mobile LCP.** The product page measured approximately 2.30 s, missing the <2.0 s target.
+An earlier proof measured 248 ms. A Chrome trace and CPU profile under 4× CPU throttle showed
+the time was presentation delay, not event handling. The first client result swapped the
+server-rendered cards for client cards carrying the same view-transition names, so React ran a
+full-page view transition. The worker also answered within the same frame, so the grid render
+and its layout reads held back the paint of the clicked checkbox. The fix commits the first
+swap as a normal update, waits for the next paint before searching, gives the busy dim its own
+compositor layer and memoises the facet groups.
 
-### Calibration
+### Missed target
 
-[PROGRESS.md](PROGRESS.md) records heavy background load during the run. The sibling
-Ledgerline showcase scored below its committed proof under the same load, and Prism’s static
-performance page also scored poorly. The calibration notes identify React and Next.js startup
-work as a major contributor to blocking time. Rerun `npm run proof` on a quiet machine before
-publishing figures. Listing INP still needs work. Hosted performance on Netlify and Neon is untested.
+- **Mobile LCP on the listing:** 2.465 s against <2.0 s (home 1.996 s and product 1.717 s pass).
+  The listing document carries 24 cards of inline SVG art, repeated in the RSC payload, and the
+  heading paints after the framework scripts run. Hosted performance on Netlify and Neon is untested.
