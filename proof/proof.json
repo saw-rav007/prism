@@ -1,0 +1,109 @@
+{
+  "showcase": "prism",
+  "version": 1,
+  "generatedAt": "2026-12-01T03:33:20.185Z",
+  "commit": "f77dda8",
+  "environment": {
+    "node": "v22.14.0",
+    "os": "Windows_NT 10.0.26300 x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-11320H @ 3.20GHz",
+    "note": "Local production build with seeded PGlite. Lighthouse 12.6.0 simulated mobile, median of five per route, with the worst page median per metric. The worktree had changes at the start of the run."
+  },
+  "tests": {
+    "unit": 54,
+    "e2e": 12,
+    "passed": 66,
+    "failed": 0,
+    "coverageLines": 90.84
+  },
+  "lighthouse": {
+    "runs": 5,
+    "pages": {
+      "/": {
+        "performance": 81,
+        "accessibility": 100,
+        "bestPractices": 96,
+        "seo": 100,
+        "lcpMs": 1701.1259,
+        "cls": 0,
+        "tbtMs": 669.2722999999999
+      },
+      "/fern-and-flint/c/packs": {
+        "performance": 86,
+        "accessibility": 100,
+        "bestPractices": 96,
+        "seo": 100,
+        "lcpMs": 2136.4425,
+        "cls": 0,
+        "tbtMs": 491.0000000000002
+      },
+      "/fern-and-flint/p/FF-0001-1": {
+        "performance": 88,
+        "accessibility": 100,
+        "bestPractices": 93,
+        "seo": 100,
+        "lcpMs": 2133.0128999999997,
+        "cls": 0,
+        "tbtMs": 384.5
+      }
+    },
+    "mobile": {
+      "performance": 81,
+      "accessibility": 100,
+      "bestPractices": 93,
+      "seo": 100,
+      "lcpMs": 2136.4425,
+      "cls": 0,
+      "tbtMs": 669.2722999999999
+    }
+  },
+  "security": {
+    "headers": {
+      "content-security-policy": true,
+      "strict-transport-security": true,
+      "x-content-type-options": true,
+      "referrer-policy": true,
+      "permissions-policy": true,
+      "x-frame-options": true
+    },
+    "csp": "default-src 'self'; script-src 'self' 'nonce-<random>' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+    "npmAuditHighCritical": 0
+  },
+  "domain": {
+    "skus": {
+      "value": 10000,
+      "unit": "count",
+      "method": "Sum of decoded SKU rows across all shipped brand indexes."
+    },
+    "filterComputeP95Ms": {
+      "value": 1.2060000000000173,
+      "unit": "ms",
+      "method": "Nearest-rank p95 of 500 seeded queries rotating through the shipped brand indexes. Timed only createEngine query calls under Node."
+    },
+    "inpMsThrottled": {
+      "value": 344,
+      "unit": "ms",
+      "method": "Maximum Event Timing duration per interaction ID, then p98 after 20 scripted listing interactions with the worker ready and 4× CDP CPU throttling. Event Timing threshold 16 ms."
+    },
+    "indexKbGz": {
+      "value": 44.8515625,
+      "unit": "KiB",
+      "method": "Largest shipped per-brand .idx.gz file measured on disk."
+    },
+    "jsKbInitialGz": {
+      "value": 182.951171875,
+      "unit": "KiB",
+      "method": "Summed gzip level 9 sizes of unique external script tags in the listing HTML."
+    },
+    "facetCountPropertyTests": {
+      "value": 1200,
+      "unit": "cases",
+      "method": "Sum of the seeded case counts named in the passing Vitest A5 property tests for all brands."
+    },
+    "themes": {
+      "value": 3,
+      "unit": "count",
+      "method": "Counted source theme JSON files in src/themes."
+    }
+  }
+}
