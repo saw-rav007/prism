@@ -4,6 +4,7 @@ const motion = () => window.matchMedia('(prefers-reduced-motion: reduce)');
 
 type Position = { left: number; top: number; bottom: number };
 const playing = new WeakMap<HTMLElement, Animation[]>();
+const scales = new WeakMap<HTMLElement, number>();
 
 function measure(root: HTMLElement) {
   const cards = root.querySelector('.listing-grid')?.children;
@@ -28,7 +29,12 @@ export function play(root: HTMLElement, before: NonNullable<ReturnType<typeof sn
   const preference = motion();
   if (preference.matches) return;
 
-  const scale = Number(getComputedStyle(root).getPropertyValue('--prism-motion-duration-scale')) || 1;
+  // The theme's motion scale is fixed per listing root; reading it each time forced a style recalc.
+  let scale = scales.get(root);
+  if (scale === undefined) {
+    scale = Number(getComputedStyle(root).getPropertyValue('--prism-motion-duration-scale')) || 1;
+    scales.set(root, scale);
+  }
   const viewport = window.innerHeight;
   const visible = ({ top, bottom }: Position) => top < viewport && bottom > 0;
   const animations: Animation[] = [];

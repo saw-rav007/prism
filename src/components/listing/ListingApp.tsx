@@ -13,6 +13,7 @@ import Link from 'next/link';
 import {
   addTransitionType,
   createRef,
+  memo,
   PureComponent,
   startTransition,
   useCallback,
@@ -71,10 +72,56 @@ function parseDollars(text: string): number | undefined | null {
 }
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
+// Runs fn in a task after the next frame has been presented (rAF fires before paint; the
+// MessageChannel task runs after it). Falls back to a timeout when the tab is hidden (no rAF).
+function afterNextPaint(fn: () => void) {
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    fn();
+  };
+  const channel = new MessageChannel();
+  channel.port1.onmessage = run;
+  requestAnimationFrame(() => channel.port2.postMessage(null));
+  window.setTimeout(run, 100);
+}
 const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 const noopSubscribe = () => () => {};
 const numberFormat = new Intl.NumberFormat('en-US');
 const countText = (n: number) => `${numberFormat.format(n)} ${n === 1 ? 'result' : 'results'}`;
+
+type FacetGroupProps = {
+  facet: Facet;
+  idPrefix: string;
+  options: SearchResult['facets'][Facet];
+  selected: string[];
+  onToggle: (facet: Facet, value: string, on: boolean) => void;
+};
+const FacetGroup = memo(function FacetGroup({ facet, idPrefix, options, selected, onToggle }: FacetGroupProps) {
+  return (
+    <fieldset>
+      <legend>{FACET_LABEL[facet]}</legend>
+      {options.map(({ value, count }) => {
+        const id = `${idPrefix}-${facet}-${value.replace(/[^a-z0-9]/gi, '-')}`;
+        // Zero-count options stay operable: their count depends on the other filters.
+        return (
+          <label className="check" key={value} htmlFor={id}>
+            <input
+              id={id}
+              type="checkbox"
+              name={facet}
+              value={value}
+              checked={selected.includes(value)}
+              onChange={(e) => onToggle(facet, value, e.target.checked)}
+            />{' '}
+            {value} <span className="facet-count">({numberFormat.format(count)})</span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+});
 
 class GridSlot extends PureComponent<{ shown: Shown | null; busy: boolean; children: ReactNode }> {
   private readonly root = createRef<HTMLDivElement>();
@@ -120,6 +167,8 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
   const editing = useRef<EditKind | null>(null);
   const loadClient = useRef<(() => Promise<SearchClient | null>) | null>(null);
   const seq = useRef(0);
+  const pendingCommit = useRef(0); // only the latest commit in a frame starts a search
+  const clientGrid = useRef(false); // client cards have replaced the server-rendered slot
   const priceTimer = useRef<number | undefined>(undefined);
   const visibleQuery = shown?.query ?? initialQuery;
   const visibleResult = shown?.result ?? initialResult;
@@ -222,9 +271,7 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
         ]);
         if (!isCurrent()) return;
 
-        startTransition(() => {
-          // Grid updates use FLIP. The named art transition still applies to navigation.
-          addTransitionType('listing-results');
+        const apply = () =>
           setSearchState((state) => {
             if (state.request !== mine) return state;
             return {
@@ -241,7 +288,20 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
               },
             };
           });
-        });
+        if (!clientGrid.current) {
+          // First swap from the server-rendered cards to client cards: the same art transition
+          // names unmount and remount, which React treats as shared-element pairs and answers with
+          // a full-page document.startViewTransition (traced: ~150 ms of the first interaction at
+          // 4x CPU throttle). Commit it as a normal update so no view transition starts.
+          clientGrid.current = true;
+          apply();
+        } else {
+          startTransition(() => {
+            // Grid updates use FLIP. The named art transition still applies to navigation.
+            addTransitionType('listing-results');
+            apply();
+          });
+        }
         return;
       }
     } catch {
@@ -261,7 +321,13 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
         if (history === 'push') window.history.pushState(null, '', href);
         else window.history.replaceState(null, '', href);
       }
-      void search(next);
+      // INP: let the browser paint the control's new state before any search or grid work.
+      // Traced under 4x CPU throttle: the worker replies inside the same frame, so without this
+      // yield the grid commit (render, FLIP layout reads) delayed the input's next paint ~90-160 ms.
+      const ticket = ++pendingCommit.current;
+      afterNextPaint(() => {
+        if (ticket === pendingCommit.current) void search(next);
+      });
     },
     [path, search],
   );
@@ -291,10 +357,16 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
     return () => window.removeEventListener('popstate', onPop);
   }, [category, commit]);
 
-  const toggle = (facet: Facet, value: string, on: boolean) => {
-    const current = queryRef.current[facet];
-    change({ [facet]: on ? [...current, value] : current.filter((v) => v !== value) });
-  };
+  // Stable so memoised facet groups skip re-rendering when only another control changed.
+  const toggle = useCallback(
+    (facet: Facet, value: string, on: boolean) => {
+      editing.current = null;
+      const current = queryRef.current[facet];
+      const next = on ? [...current, value] : current.filter((v) => v !== value);
+      commit({ ...queryRef.current, [facet]: next, page: 1 }, 'push');
+    },
+    [commit],
+  );
 
   const onPrice = (which: 'min' | 'max', text: string) => {
     const next = { ...priceRef.current, [which]: text };
@@ -370,26 +442,14 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
           </div>
         </fieldset>
         {FACETS.map((facet) => (
-          <fieldset key={facet}>
-            <legend>{FACET_LABEL[facet]}</legend>
-            {visibleResult.facets[facet].map(({ value, count }) => {
-              const id = `${idPrefix}-${facet}-${value.replace(/[^a-z0-9]/gi, '-')}`;
-              // Zero-count options stay operable: their count depends on the other filters.
-              return (
-                <label className="check" key={value} htmlFor={id}>
-                  <input
-                    id={id}
-                    type="checkbox"
-                    name={facet}
-                    value={value}
-                    checked={query[facet].includes(value)}
-                    onChange={(e) => toggle(facet, value, e.target.checked)}
-                  />{' '}
-                  {value} <span className="facet-count">({numberFormat.format(count)})</span>
-                </label>
-              );
-            })}
-          </fieldset>
+          <FacetGroup
+            key={facet}
+            facet={facet}
+            idPrefix={idPrefix}
+            options={visibleResult.facets[facet]}
+            selected={query[facet]}
+            onToggle={toggle}
+          />
         ))}
         <label className="check">
           <input

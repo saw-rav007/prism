@@ -23,6 +23,20 @@ export default async function Home() {
             Choose a storefront
           </a>
         </section>
+        <section className="start-here" aria-labelledby="start-here-title">
+          <h2 id="start-here-title">Start here: try it in sixty seconds</h2>
+          <ul>
+            <li>
+              <a href="#storefronts">Pick a brand</a> and open a collection.
+            </li>
+            <li>
+              <strong>Filter and search</strong> for products in the collection.
+            </li>
+            <li>
+              <strong>Switch themes</strong> by choosing another brand in the header.
+            </li>
+          </ul>
+        </section>
         <section className="section-space" id="storefronts" aria-labelledby="storefronts-title">
           <h2 id="storefronts-title">Storefronts</h2>
           <div className="collection-grid">

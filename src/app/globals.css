@@ -153,6 +153,22 @@
   text-transform: uppercase;
   letter-spacing: 0.09em;
 }
+.start-here {
+  display: grid;
+  gap: 1rem;
+  padding-block: 1.5rem;
+  border-bottom: var(--border);
+}
+.start-here ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem var(--space);
+}
+.start-here a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+}
 .section-space {
   padding-block-start: clamp(2rem, 5vw, 4.5rem);
 }
@@ -565,6 +581,11 @@
 }
 .listing-count {
   font-variant-numeric: tabular-nums;
+}
+/* Own compositor layer: the busy dim then changes opacity without repainting 24 SVG cards
+   (traced as 15-50 ms of Paint in the input frame under 4x CPU throttle). */
+.listing-layout .listing-grid {
+  will-change: opacity;
 }
 [aria-busy='true'] .listing-grid {
   opacity: 0.85;
