@@ -51,3 +51,13 @@ inline SVG with fixed aspect-ratio. View Transitions for listing→product.
 
 ## Decision log
 - 2026-11-30: client-side columnar index in a worker + SQL fallback; generated product art (coordinator).
+- 2026-12-01 (slice 5, lead): text search is a case-insensitive **substring** match per term over
+  title/sku/colour/material/size (fields joined with U+0001), not token posting lists. Reason: exact
+  parity with the SQL fallback's `ILIKE '%term%'`; at <= 4,000 rows per brand a linear scan is well
+  inside the 50 ms budget. Revisit if a brand exceeds ~50k rows.
+- 2026-12-01 (slice 5, lead): facet bitsets are derived in the worker at load time from the Uint8
+  id columns instead of being shipped (smaller file). Price/rating filters are a linear pass over
+  the category scope. Index measured 31-45 KB gz per brand (budget 150).
+- 2026-12-01 (slice 5, lead): facet value lists and SKU tie-breaks use code-point order
+  (`collate "C"` in SQL) so PGlite and Neon (en_US collation) match the worker.
+- 2026-12-01 (slice 5, lead): CSP gains `worker-src 'self'` (strict-dynamic does not cover workers).
