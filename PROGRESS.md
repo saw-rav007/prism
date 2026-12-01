@@ -12,3 +12,6 @@
 - 2026-12-01 slice 6 review fixes committed (505393d). Budget meter: mode=pause (Claude 5h 62% + Codex weekly counted ahead of pace).
   Next on resume (Sonnet): slice 7 via ONE long Codex batch (Playwright e2e: filters, URL back/forward, theme switch no CLS, axe, reduced motion; inp-run.mjs at 4x CPU throttle; scripts/proof.mjs with domain metrics skus/filterComputeP95Ms/inpMsThrottled/indexKbGz/jsKbInitialGz/facetCountPropertyTests/themes), then slice 8 perf + visual QA + README/RUNBOOK(Netlify)/CASE_STUDY/.env.example.
 - Blockers: usage (claude)
+- 2026-12-01 slice 7 done (f77dda8 + proof commit): 12 e2e pass, A3 holds (LCP ~700ms, index fetch ~1400ms). First proof is HONEST and MISSES targets:
+  Lighthouse mobile perf 81-88 (target >=95), LCP 1.7-2.1s (<2.0), TBT 385-669ms, INP throttled 344ms (<100), initial JS 183 KB gz. a11y 100, CLS 0, filter p95 1.2ms.
+  Slice 8 must cut main-thread JS: likely the 24-card hydration inside ListingApp (deferred item 14), art generation in browser, TBT. Fix by keeping initial cards server-rendered.
