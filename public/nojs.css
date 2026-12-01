@@ -1,0 +1,8 @@
+/* Loaded only inside <noscript>: without JS the mobile filter sheet cannot open, so show the
+   plain GET filter form inline at every width and hide the sheet trigger. */
+.facet-rail {
+  display: block !important;
+}
+.facet-mobile {
+  display: none !important;
+}

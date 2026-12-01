@@ -10,7 +10,10 @@ import { listingSearchEntries } from './url';
 import type { SearchQuery, SearchResult } from './types';
 import type { WorkerOut } from './worker';
 
-export type Answer = { result: SearchResult; source: 'worker' | 'server'; ms: number };
+export type Answer =
+  | { ok: true; result: SearchResult; source: 'worker' | 'server'; ms: number }
+  | { ok: false; error: string };
+// null = superseded by a newer query (ignore); { ok: false } = this query failed (show + retry).
 type Waiting = { query: SearchQuery; resolve: (a: Answer | null) => void; started: number };
 
 export class SearchClient {
@@ -36,10 +39,14 @@ export class SearchClient {
       this.failed = true; // old browser: server fallback only
       return;
     }
-    this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'prism-search' });
-    this.worker.onmessage = (event: MessageEvent<WorkerOut>) => this.onMessage(event.data);
-    this.worker.onerror = () => this.fail();
-    this.worker.postMessage({ type: 'init', brand: this.brand });
+    try {
+      this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'prism-search' });
+      this.worker.onmessage = (event: MessageEvent<WorkerOut>) => this.onMessage(event.data);
+      this.worker.onerror = () => this.fail();
+      this.worker.postMessage({ type: 'init', brand: this.brand });
+    } catch {
+      this.fail(); // e.g. worker blocked by policy: server fallback only
+    }
   }
 
   dispose() {
@@ -91,15 +98,20 @@ export class SearchClient {
         if (this.inflight?.id === message.id) {
           const w = this.inflight;
           this.drain();
-          w.resolve({ result: message.result, source: 'worker', ms: performance.now() - w.started });
+          w.resolve({ ok: true, result: message.result, source: 'worker', ms: performance.now() - w.started });
         }
         return;
       case 'not-ready':
       case 'invalid':
         if (this.inflight?.id === message.id) {
           const w = this.inflight;
-          this.drain();
-          void this.viaServer(w);
+          if (this.queued) {
+            w.resolve(null); // a newer query is waiting: it supersedes this one
+            this.drain();
+          } else {
+            this.inflight = undefined;
+            void this.viaServer(w);
+          }
         }
         return;
     }
@@ -110,10 +122,12 @@ export class SearchClient {
     this.ready = false;
     this.worker?.terminate();
     this.worker = undefined;
-    const pending = [this.inflight, this.queued].filter((w): w is Waiting & { id: number } => Boolean(w));
+    // Only the newest outstanding query goes to the server; older ones are superseded.
+    const latest = this.queued ?? this.inflight;
+    if (this.queued && this.inflight) this.inflight.resolve(null);
     this.inflight = undefined;
     this.queued = undefined;
-    for (const w of pending) void this.viaServer(w);
+    if (latest) void this.viaServer(latest);
   }
 
   private async viaServer(waiting: Waiting) {
@@ -128,9 +142,10 @@ export class SearchClient {
       const response = await fetch(`/api/search?${params}`, { signal: abort.signal });
       if (!response.ok) throw new Error(String(response.status));
       const result = (await response.json()) as SearchResult;
-      waiting.resolve({ result, source: 'server', ms: performance.now() - waiting.started });
-    } catch {
-      waiting.resolve(null); // aborted (superseded) or failed: caller keeps the current results
+      waiting.resolve({ ok: true, result, source: 'server', ms: performance.now() - waiting.started });
+    } catch (error) {
+      if (abort.signal.aborted) waiting.resolve(null); // superseded by a newer query
+      else waiting.resolve({ ok: false, error: error instanceof Error ? error.message : 'search failed' });
     }
   }
 }

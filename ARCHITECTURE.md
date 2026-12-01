@@ -75,3 +75,14 @@ inline SVG with fixed aspect-ratio. View Transitions for listing→product.
   per-IP rate limit on `/api/search` (Netlify free tier; responses are cacheable 60 s); SSR returns
   404 for a page past the end while the APIs return an empty page; fallback issues 8 statements per
   cache miss (to be measured in slice 7); browser verification of A2/A3 is slice 7.
+- 2026-12-01 (slice 6 review, lead): history = push for discrete changes, push-then-replace within
+  one text edit (search box, price); all updates read the latest query from a ref; pending price
+  edits are cancelled on Back, Clear all and unmount. Pagination follows the displayed result and
+  pauses while a query is pending. Failures are distinct from supersession (error + Retry). Worker
+  construction failures fall back to SQL; only the newest outstanding query is re-sent. Zero-count
+  facet options stay operable. Submit buttons render until hydration (no-JS path) and a
+  `<noscript>` stylesheet shows the filter form on mobile. The modal sheet has its own status.
+- Deferred (slice 6 review): A3 ordering (index fetch strictly after LCP) to be measured in slice 7;
+  cards hydrate inside the listing client boundary (art runs in the browser) to be measured in
+  slice 7/8 against the JS and INP budgets; View Transition duration uses the root default rather
+  than the brand token, and no JS cross-fade fallback for browsers without the API (slice 8).

@@ -6,8 +6,10 @@ import { searchCatalogue } from '@/search/sql';
 // Same SearchResult shape as the worker. Read-only, validated input, synthetic catalogue.
 // Bounded before any parsing work: raw query length, entry count, known keys only.
 
-const MAX_QUERY_BYTES = 2048;
-const MAX_ENTRIES = 64;
+// Large enough for any listing URL the page accepts (3 facets x 30 values x 80 chars, worst-case
+// percent-encoding, plus scalars).
+const MAX_QUERY_BYTES = 32_768;
+const MAX_ENTRIES = 112;
 const KNOWN = new Set(['brand', 'category', 'q', 'sort', 'page', 'colour', 'material', 'size', 'min', 'max', 'stock', 'rating']);
 const REPEATABLE = new Set(['colour', 'material', 'size']);
 
