@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../styles/themes.css';
+@import '../fonts/fonts.css';
 
 @layer base {
   body {

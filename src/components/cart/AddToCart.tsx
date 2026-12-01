@@ -1,16 +1,25 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { addToCart, type CartItem } from './cartStore';
+import type { CartItem } from './cartStore';
 
 export function AddToCart({ children, items }: { children: ReactNode; items: CartItem[] }) {
   const [status, setStatus] = useState('');
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const sku = new FormData(event.currentTarget).get('sku');
     const item = items.find((variant) => variant.sku === sku);
-    setStatus(item ? addToCart(item) : 'Choose an available variant.');
+    if (!item) {
+      setStatus('Choose an available variant.');
+      return;
+    }
+    try {
+      const { addToCart } = await import('./cartStore');
+      setStatus(addToCart(item));
+    } catch {
+      setStatus('Your browser could not save the cart.');
+    }
   }
 
   if (!items.length)

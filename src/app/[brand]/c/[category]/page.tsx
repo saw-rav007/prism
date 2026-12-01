@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ProductCard } from '@/components/ProductCard';
 import { ListingApp } from '@/components/listing/ListingApp';
+import { ResultsGrid } from '@/components/listing/ResultsGrid';
 import { searchCatalogue } from '@/search/sql';
 import { PAGE_SIZE } from '@/search/types';
 import { brandDetails } from '@/lib/catalogue/brands';
@@ -55,8 +57,12 @@ export default async function ListingPage({ params, searchParams }: Props) {
         path={path}
         categories={categories.map(({ slug, name }) => ({ href: `${base}/${slug}`, label: name }))}
         initialQuery={query}
-        initialResult={result}
-      />
+        initialResult={{ total: result.total, facets: result.facets }}
+      >
+        <ResultsGrid hasItems={result.items.length > 0}>
+          {result.items.map((item) => <ProductCard key={item.sku} item={item} />)}
+        </ResultsGrid>
+      </ListingApp>
     </main>
   );
 }

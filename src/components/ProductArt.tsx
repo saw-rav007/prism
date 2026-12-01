@@ -1,9 +1,17 @@
 import { useId } from 'react';
 import { productArt, type ArtInput } from '@/lib/art/art';
 
-// Server component. Renders the ArtSpec as SVG elements (no dangerouslySetInnerHTML).
-// Ids get a per-instance suffix from useId, so the same SKU can appear twice on a page.
-// The aspect-square box keeps layout stable (no CLS). Caller sets viewTransitionName (slice 6).
+const titleEntities: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#x27;',
+};
+
+// Use one opaque SVG subtree so hydration doesn't walk its title, clip path and shapes.
+// The generator supplies fixed/validated colours and numeric path data. The only catalogue
+// text in the markup is the escaped title. useId keeps the clip and title IDs per instance.
 export function ProductArt({
   title,
   className,
@@ -13,6 +21,20 @@ export function ProductArt({
   const uid = `art-${spec.key}-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const clip = `${uid}-c`;
   const titleId = `${uid}-t`;
+  const safeTitle = title.replace(/[&<>"']/g, (c) => titleEntities[c]!);
+  const paths = spec.shapes.map(({ d, fill, stroke, strokeWidth, opacity }) =>
+    `<path d="${d}" fill="${fill}"` +
+    (stroke === undefined ? '' : ` stroke="${stroke}"`) +
+    (strokeWidth === undefined ? '' : ` stroke-width="${strokeWidth}"`) +
+    (opacity === undefined ? '' : ` opacity="${opacity}"`) +
+    '></path>',
+  ).join('');
+  const markup =
+    `<title id="${titleId}">${safeTitle}</title>` +
+    `<rect width="100" height="100" fill="${spec.background}"></rect>` +
+    `<clipPath id="${clip}"><path d="${spec.silhouette}"></path></clipPath>` +
+    `<g clip-path="url(#${clip})">${paths}</g>` +
+    `<path d="${spec.silhouette}" fill="none" stroke="${spec.outline}" stroke-width="1.2"></path>`;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -20,18 +42,7 @@ export function ProductArt({
       role="img"
       aria-labelledby={titleId}
       className={`block aspect-square h-auto w-full ${className ?? ''}`}
-    >
-      <title id={titleId}>{title}</title>
-      <rect width="100" height="100" fill={spec.background} />
-      <clipPath id={clip}>
-        <path d={spec.silhouette} />
-      </clipPath>
-      <g clipPath={`url(#${clip})`}>
-        {spec.shapes.map((s, i) => (
-          <path key={i} d={s.d} fill={s.fill} stroke={s.stroke} strokeWidth={s.strokeWidth} opacity={s.opacity} />
-        ))}
-      </g>
-      <path d={spec.silhouette} fill="none" stroke={spec.outline} strokeWidth={1.2} />
-    </svg>
+      dangerouslySetInnerHTML={{ __html: markup }}
+    />
   );
 }

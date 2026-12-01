@@ -1,0 +1,61 @@
+/* Shared URLs with the brand layout's display-font preload. */
+@font-face {
+  font-family: Geist;
+  src: url('/fonts/geist-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local(Arial);
+  ascent-override: 94.56%;
+  descent-override: 27.76%;
+  line-gap-override: 0%;
+  size-adjust: 106.28%;
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-italic-latin.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Serif Fallback';
+  src: local('Times New Roman');
+  ascent-override: 111.52%;
+  descent-override: 34.92%;
+  line-gap-override: 0%;
+  size-adjust: 88.77%;
+}
+
+@font-face {
+  font-family: 'Readex Pro';
+  src: url('/fonts/readex-pro-latin.woff2') format('woff2');
+  font-weight: 160 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Readex Pro Fallback';
+  src: local(Arial);
+  ascent-override: 91.51%;
+  descent-override: 22.88%;
+  line-gap-override: 0%;
+  size-adjust: 109.28%;
+}
+
+.store:is([data-brand='fern-and-flint'], [data-brand='nocturne']) {
+  --prism-font-geist: Geist, 'Geist Fallback';
+}
+
+.store[data-brand='fern-and-flint'] {
+  --prism-font-instrument-serif: 'Instrument Serif', 'Instrument Serif Fallback';
+}
+
+.store[data-brand='paloma'] {
+  --prism-font-readex-pro: 'Readex Pro', 'Readex Pro Fallback';
+}

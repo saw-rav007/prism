@@ -1,8 +1,8 @@
 {
   "showcase": "prism",
   "version": 1,
-  "generatedAt": "2026-12-01T03:33:20.185Z",
-  "commit": "f77dda8",
+  "generatedAt": "2026-12-01T03:57:40.227Z",
+  "commit": "e542114",
   "environment": {
     "node": "v22.14.0",
     "os": "Windows_NT 10.0.26300 x64",
@@ -14,47 +14,47 @@
     "e2e": 12,
     "passed": 66,
     "failed": 0,
-    "coverageLines": 90.84
+    "coverageLines": 90.89
   },
   "lighthouse": {
     "runs": 5,
     "pages": {
       "/": {
-        "performance": 81,
+        "performance": 84,
         "accessibility": 100,
         "bestPractices": 96,
         "seo": 100,
-        "lcpMs": 1701.1259,
+        "lcpMs": 1684.3208999999997,
         "cls": 0,
-        "tbtMs": 669.2722999999999
+        "tbtMs": 601
       },
       "/fern-and-flint/c/packs": {
-        "performance": 86,
+        "performance": 89,
         "accessibility": 100,
         "bestPractices": 96,
         "seo": 100,
-        "lcpMs": 2136.4425,
+        "lcpMs": 1724.15985,
         "cls": 0,
-        "tbtMs": 491.0000000000002
+        "tbtMs": 407.5
       },
       "/fern-and-flint/p/FF-0001-1": {
-        "performance": 88,
+        "performance": 89,
         "accessibility": 100,
-        "bestPractices": 93,
+        "bestPractices": 96,
         "seo": 100,
-        "lcpMs": 2133.0128999999997,
+        "lcpMs": 2304.9653000000003,
         "cls": 0,
-        "tbtMs": 384.5
+        "tbtMs": 418
       }
     },
     "mobile": {
-      "performance": 81,
+      "performance": 84,
       "accessibility": 100,
-      "bestPractices": 93,
+      "bestPractices": 96,
       "seo": 100,
-      "lcpMs": 2136.4425,
+      "lcpMs": 2304.9653000000003,
       "cls": 0,
-      "tbtMs": 669.2722999999999
+      "tbtMs": 601
     }
   },
   "security": {
@@ -76,12 +76,12 @@
       "method": "Sum of decoded SKU rows across all shipped brand indexes."
     },
     "filterComputeP95Ms": {
-      "value": 1.2060000000000173,
+      "value": 0.9191999999999325,
       "unit": "ms",
       "method": "Nearest-rank p95 of 500 seeded queries rotating through the shipped brand indexes. Timed only createEngine query calls under Node."
     },
     "inpMsThrottled": {
-      "value": 344,
+      "value": 248,
       "unit": "ms",
       "method": "Maximum Event Timing duration per interaction ID, then p98 after 20 scripted listing interactions with the worker ready and 4× CDP CPU throttling. Event Timing threshold 16 ms."
     },
@@ -91,7 +91,7 @@
       "method": "Largest shipped per-brand .idx.gz file measured on disk."
     },
     "jsKbInitialGz": {
-      "value": 182.951171875,
+      "value": 178.5390625,
       "unit": "KiB",
       "method": "Summed gzip level 9 sizes of unique external script tags in the listing HTML."
     },

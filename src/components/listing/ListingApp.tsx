@@ -11,18 +11,21 @@
 
 import Link from 'next/link';
 import {
+  addTransitionType,
+  createRef,
+  PureComponent,
+  startTransition,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
   type MouseEvent,
+  type ReactNode,
 } from 'react';
 import type { Brand } from '@/lib/catalogue/brands';
-import { ProductCard } from '@/components/ProductCard';
-import { SearchClient } from '@/search/client';
+import type { SearchClient } from '@/search/client';
 import { FACETS, PAGE_SIZE, type Facet, type SearchQuery, type SearchResult } from '@/search/types';
 import { listingHref, listingSearchEntries, parseListingSearch } from '@/search/url';
 
@@ -33,7 +36,6 @@ const SORT_LABEL = {
   'price-desc': 'Price, high to low',
   rating: 'Highest rated',
 } as const;
-const FLIP_LIMIT = 24;
 const PRICE_DELAY_MS = 300;
 
 type Props = {
@@ -42,10 +44,20 @@ type Props = {
   path: string;
   categories: { href: string; label: string }[];
   initialQuery: SearchQuery;
-  initialResult: SearchResult;
+  initialResult: Pick<SearchResult, 'total' | 'facets'>;
+  children: ReactNode;
 };
 
-type Shown = { query: SearchQuery; result: SearchResult };
+type Motion = typeof import('./gridMotion');
+type Sheet = typeof import('./FilterSheet').FilterSheet;
+type Shown = {
+  query: SearchQuery;
+  result: SearchResult;
+  Grid: typeof import('./ClientGrid').ClientGrid;
+  motion: Motion | undefined;
+  alternateStatus: boolean;
+};
+type SearchState = { request: number; busy: boolean; failed: boolean; shown: Shown | null };
 type EditKind = 'q' | 'price';
 
 const dollars = (cents: number | undefined) => (cents === undefined ? '' : (cents / 100).toFixed(2));
@@ -58,32 +70,62 @@ function parseDollars(text: string): number | undefined | null {
   return total <= 2_147_483_647 ? total : null;
 }
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery = '(prefers-reduced-motion: reduce)';
 const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 const noopSubscribe = () => () => {};
-const countText = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'result' : 'results'}`;
+const numberFormat = new Intl.NumberFormat('en-US');
+const countText = (n: number) => `${numberFormat.format(n)} ${n === 1 ? 'result' : 'results'}`;
 
-export function ListingApp({ brand, category, path, categories, initialQuery, initialResult }: Props) {
+class GridSlot extends PureComponent<{ shown: Shown | null; busy: boolean; children: ReactNode }> {
+  private readonly root = createRef<HTMLDivElement>();
+
+  // Read the previous positions at commit so an interrupted transition can't leave a stale snapshot.
+  getSnapshotBeforeUpdate(previous: Readonly<typeof this.props>) {
+    const { shown } = this.props;
+    const root = this.root.current;
+    return root && shown !== previous.shown ? (shown?.motion?.snapshot(root) ?? null) : null;
+  }
+
+  componentDidUpdate(_previous: Readonly<typeof this.props>, _state: unknown, before: ReturnType<Motion['snapshot']>) {
+    if (before && this.root.current) this.props.shown?.motion?.play(this.root.current, before);
+  }
+
+  render() {
+    const { busy, shown, children } = this.props;
+    return (
+      <div ref={this.root} aria-busy={busy || undefined}>
+        {shown ? <shown.Grid items={shown.result.items} /> : children}
+      </div>
+    );
+  }
+}
+
+export function ListingApp({ brand, category, path, categories, initialQuery, initialResult, children }: Props) {
   const [query, setQueryState] = useState(initialQuery); // what the controls show
-  const [shown, setShown] = useState<Shown>({ query: initialQuery, result: initialResult }); // what the grid shows
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [{ busy, failed, shown }, setSearchState] = useState<SearchState>({
+    request: 0,
+    busy: false,
+    failed: false,
+    shown: null,
+  });
   // false during SSR and hydration, true afterwards (no setState-in-effect).
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  const [status, setStatus] = useState(countText(initialResult.total));
   const [priceText, setPriceText] = useState({ min: dollars(initialQuery.min), max: dollars(initialQuery.max) });
+  const [Sheet, setSheet] = useState<Sheet | null>(null);
+  const [sheetLoading, setSheetLoading] = useState(false);
+  const [sheetFailed, setSheetFailed] = useState(false);
 
   const queryRef = useRef(initialQuery);
   const priceRef = useRef(priceText);
   const editing = useRef<EditKind | null>(null);
-  const client = useRef<SearchClient | null>(null);
-  const active = useRef(true);
+  const loadClient = useRef<(() => Promise<SearchClient | null>) | null>(null);
   const seq = useRef(0);
-  const settled = useRef(0);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const before = useRef<Map<string, DOMRect> | null>(null);
   const priceTimer = useRef<number | undefined>(undefined);
-  const sheetRef = useRef<HTMLDialogElement>(null);
+  const visibleQuery = shown?.query ?? initialQuery;
+  const visibleResult = shown?.result ?? initialResult;
+  const status = failed
+    ? 'Could not update the results. Try again.'
+    : countText(visibleResult.total) + (shown?.alternateStatus ? '\u200B' : '');
 
   const setQuery = (next: SearchQuery) => {
     queryRef.current = next;
@@ -101,72 +143,118 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
   // One SearchClient per brand; load the index after the page has loaded and gone idle, or on
   // the first interaction (whichever is first).
   useEffect(() => {
-    active.current = true;
-    const c = new SearchClient(brand);
-    client.current = c;
+    let disposed = false;
+    let client: SearchClient | undefined;
+    let pending: Promise<SearchClient | null> | undefined;
+    const load = () => {
+      pending ??= import('@/search/client')
+        .then(({ SearchClient }) => {
+          if (disposed) return null;
+          client = new SearchClient(brand);
+          return client;
+        })
+        .catch((error: unknown) => {
+          pending = undefined;
+          throw error;
+        });
+      return pending;
+    };
+    loadClient.current = load;
+    let frame: number | undefined;
     let idle: number | undefined;
-    const warm = () => c.warm();
+    const warm = () => {
+      void load()
+        .then((client) => {
+          if (!disposed) client?.warm();
+        })
+        .catch(() => {
+          // A subsequent interaction retries the module load.
+        });
+    };
     const schedule = () => {
-      idle =
-        typeof window.requestIdleCallback === 'function'
-          ? window.requestIdleCallback(warm, { timeout: 3000 })
-          : window.setTimeout(warm, 1500);
+      // Give the initial grid and display font a paint before warming in the background.
+      void document.fonts.ready.then(() => {
+        if (disposed) return;
+        frame = window.requestAnimationFrame(() => {
+          frame = window.requestAnimationFrame(() => {
+            idle =
+              typeof window.requestIdleCallback === 'function'
+                ? window.requestIdleCallback(warm, { timeout: 3000 })
+                : window.setTimeout(warm, 1500);
+          });
+        });
+      });
     };
     if (document.readyState === 'complete') schedule();
     else window.addEventListener('load', schedule, { once: true });
 
-    // Stop any running card animation if the user turns on reduced motion.
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onMotion = () => {
-      if (motion.matches) gridRef.current?.getAnimations({ subtree: true }).forEach((a) => a.finish());
-    };
-    motion.addEventListener('change', onMotion);
-
     return () => {
-      active.current = false;
+      disposed = true;
       window.removeEventListener('load', schedule);
-      motion.removeEventListener('change', onMotion);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
       if (idle !== undefined) {
         if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
         window.clearTimeout(idle);
       }
       window.clearTimeout(priceTimer.current);
-      c.dispose();
-      client.current = null;
+      client?.dispose();
+      loadClient.current = null;
     };
   }, [brand]);
 
   const search = useCallback(async (next: SearchQuery) => {
-    const c = client.current;
-    if (!c || !active.current) return;
-    c.warm();
+    const load = loadClient.current;
+    if (!load) return;
     const mine = ++seq.current;
-    setBusy(true);
-    const answer = await c.search(next);
-    if (!active.current || mine !== seq.current || answer === null) return; // superseded
-    setBusy(false);
-    if (!answer.ok) {
-      setFailed(true);
-      setStatus('Could not update the results. Try again.');
-      return;
+    const isCurrent = () => load === loadClient.current && mine === seq.current;
+    setSearchState((state) => ({ ...state, request: mine, busy: true }));
+
+    try {
+      const client = await load();
+      if (!client || !isCurrent()) return;
+      client.warm();
+      const answer = await client.search(next);
+      if (!isCurrent() || !answer) return;
+      if (answer.ok) {
+        const [{ ClientGrid }, motion] = await Promise.all([
+          import('./ClientGrid'),
+          window.matchMedia(motionQuery).matches ? undefined : import('./gridMotion').catch(() => undefined),
+        ]);
+        if (!isCurrent()) return;
+
+        startTransition(() => {
+          // Grid updates use FLIP. The named art transition still applies to navigation.
+          addTransitionType('listing-results');
+          setSearchState((state) => {
+            if (state.request !== mine) return state;
+            return {
+              request: mine,
+              busy: false,
+              failed: false,
+              shown: {
+                query: next,
+                result: answer.result,
+                Grid: ClientGrid,
+                motion,
+                // Alternate an invisible suffix so the live region re-announces an unchanged count.
+                alternateStatus: !state.shown?.alternateStatus,
+              },
+            };
+          });
+        });
+        return;
+      }
+    } catch {
+      // Loading the search or grid chunk can fail too. Keep the current cards and expose Retry.
     }
-    setFailed(false);
-    if (gridRef.current && !reducedMotion()) {
-      const map = new Map<string, DOMRect>();
-      gridRef.current.querySelectorAll<HTMLElement>('[data-sku]').forEach((el, i) => {
-        if (i < FLIP_LIMIT) map.set(el.dataset.sku!, el.getBoundingClientRect());
-      });
-      before.current = map;
+    if (isCurrent()) {
+      setSearchState((state) => state.request === mine ? { ...state, busy: false, failed: true } : state);
     }
-    setShown({ query: next, result: answer.result });
-    // Alternate an invisible suffix so the live region re-announces an unchanged count.
-    settled.current++;
-    setStatus(countText(answer.result.total) + (settled.current % 2 ? '​' : ''));
   }, []);
 
   const commit = useCallback(
     (next: SearchQuery, history: 'push' | 'replace' | 'none') => {
-      if (!active.current) return;
+      if (!loadClient.current) return;
       setQuery(next);
       if (history !== 'none') {
         const href = listingHref(path, next);
@@ -203,23 +291,6 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
     return () => window.removeEventListener('popstate', onPop);
   }, [category, commit]);
 
-  // FLIP: animate the first cards from their old positions (skipped under reduced motion).
-  useLayoutEffect(() => {
-    const old = before.current;
-    before.current = null;
-    if (!old || !gridRef.current || reducedMotion()) return;
-    const scale = Number(getComputedStyle(gridRef.current).getPropertyValue('--prism-motion-duration-scale')) || 1;
-    gridRef.current.querySelectorAll<HTMLElement>('[data-sku]').forEach((el, i) => {
-      if (i >= FLIP_LIMIT) return;
-      const prev = old.get(el.dataset.sku!);
-      const now = el.getBoundingClientRect();
-      const keyframes = prev
-        ? [{ transform: `translate(${prev.left - now.left}px, ${prev.top - now.top}px)` }, { transform: 'none' }]
-        : [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }];
-      el.animate(keyframes, { duration: 220 * scale, easing: 'cubic-bezier(0.2, 0, 0.2, 1)' });
-    });
-  }, [shown]);
-
   const toggle = (facet: Facet, value: string, on: boolean) => {
     const current = queryRef.current[facet];
     change({ [facet]: on ? [...current, value] : current.filter((v) => v !== value) });
@@ -255,14 +326,14 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
     if (hydrated) e.preventDefault();
   };
   // Pagination follows what the grid shows, and pauses while a newer query is pending.
-  const lastPage = Math.max(1, Math.ceil(shown.result.total / PAGE_SIZE));
-  const pageHref = (page: number) => listingHref(path, { ...shown.query, page });
+  const lastPage = Math.max(1, Math.ceil(visibleResult.total / PAGE_SIZE));
+  const pageHref = (page: number) => listingHref(path, { ...visibleQuery, page });
   const goPage = (e: MouseEvent, page: number) => {
     if (!plainClick(e)) return;
     e.preventDefault();
     if (busy) return;
     editing.current = null;
-    commit({ ...shown.query, page }, 'push');
+    commit({ ...visibleQuery, page }, 'push');
     document.getElementById('results-title')?.scrollIntoView({ block: 'start' });
   };
   const submitClass = hydrated ? 'button visually-hidden-js' : 'button';
@@ -301,7 +372,7 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
         {FACETS.map((facet) => (
           <fieldset key={facet}>
             <legend>{FACET_LABEL[facet]}</legend>
-            {shown.result.facets[facet].map(({ value, count }) => {
+            {visibleResult.facets[facet].map(({ value, count }) => {
               const id = `${idPrefix}-${facet}-${value.replace(/[^a-z0-9]/gi, '-')}`;
               // Zero-count options stay operable: their count depends on the other filters.
               return (
@@ -314,7 +385,7 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
                     checked={query[facet].includes(value)}
                     onChange={(e) => toggle(facet, value, e.target.checked)}
                   />{' '}
-                  {value} <span className="facet-count">({count.toLocaleString('en-US')})</span>
+                  {value} <span className="facet-count">({numberFormat.format(count)})</span>
                 </label>
               );
             })}
@@ -381,26 +452,25 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
           className="button button-secondary"
           type="button"
           aria-haspopup="dialog"
-          onClick={() => {
-            const d = sheetRef.current;
-            if (d && !d.open) d.showModal();
+          aria-busy={sheetLoading || undefined}
+          onClick={async () => {
+            if (sheetLoading) return;
+            setSheetLoading(true);
+            setSheetFailed(false);
+            try {
+              const { FilterSheet } = await import('./FilterSheet');
+              setSheet(() => FilterSheet);
+            } catch {
+              setSheetFailed(true);
+            } finally {
+              setSheetLoading(false);
+            }
           }}
         >
           Filters
         </button>
-        {/* Native modal dialog: focus is trapped and Esc closes it. */}
-        <dialog ref={sheetRef} id="listing-filters" className="facet-sheet" aria-labelledby="sheet-title">
-          <div className="sheet-header">
-            <h2 id="sheet-title">Filters</h2>
-            <form method="dialog">
-              <button className="button button-secondary">Show results</button>
-            </form>
-          </div>
-          <p className="sheet-status" role="status" aria-live="polite">
-            {status}
-          </p>
-          {fields('sheet')}
-        </dialog>
+        {sheetFailed && <p role="status">Could not open filters. Try again.</p>}
+        {Sheet && <Sheet status={status} onClose={() => setSheet(null)}>{fields('sheet')}</Sheet>}
       </div>
       <section aria-labelledby="results-title">
         <form action={path} className="listing-search" role="search" onSubmit={prevent}>
@@ -449,40 +519,30 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
             </button>
           </p>
         )}
-        <div ref={gridRef} aria-busy={busy || undefined}>
-          {shown.result.items.length ? (
-            <div className="listing-grid">
-              {shown.result.items.map((item) => (
-                <ProductCard key={item.sku} item={item} />
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">No matching products. Try another search or clear the filters.</p>
-          )}
-        </div>
+        <GridSlot shown={shown} busy={busy}>{children}</GridSlot>
         {lastPage > 1 && (
           <nav className="pagination actions" aria-label="Result pages">
-            {shown.query.page > 1 && (
+            {visibleQuery.page > 1 && (
               <a
                 className="button button-secondary"
-                href={pageHref(shown.query.page - 1)}
+                href={pageHref(visibleQuery.page - 1)}
                 rel="prev"
                 aria-disabled={busy || undefined}
-                onClick={(e) => goPage(e, shown.query.page - 1)}
+                onClick={(e) => goPage(e, visibleQuery.page - 1)}
               >
                 Previous
               </a>
             )}
             <span>
-              Page {Math.min(shown.query.page, lastPage)} of {lastPage}
+              Page {Math.min(visibleQuery.page, lastPage)} of {lastPage}
             </span>
-            {shown.query.page < lastPage && (
+            {visibleQuery.page < lastPage && (
               <a
                 className="button button-secondary"
-                href={pageHref(shown.query.page + 1)}
+                href={pageHref(visibleQuery.page + 1)}
                 rel="next"
                 aria-disabled={busy || undefined}
-                onClick={(e) => goPage(e, shown.query.page + 1)}
+                onClick={(e) => goPage(e, visibleQuery.page + 1)}
               >
                 Next
               </a>

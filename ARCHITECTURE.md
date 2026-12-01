@@ -35,9 +35,9 @@ Before the index loads, interactions go to a server route (`/api/search`) runnin
 query via SQL, so nothing blocks.
 
 ## Rendering
-Listing page SSR first 24 results with URL params; client hydrates only the facets/search islands;
-grid updates via a lightweight client renderer (no full RSC round-trip per keystroke). Product art
-inline SVG with fixed aspect-ratio. View Transitions for listing→product.
+The listing renders the first 24 results for the URL on the server and passes the grid as a slot
+to the interactive controls. The slot stays visible until the first successful client result.
+Product art uses fixed-aspect-ratio inline SVG. Named View Transitions connect listing and product art.
 
 ## Build slices (commit after each). Tiers per WORKFLOW §2b: [A] Opus, [B] Sonnet, [X-high/med/low] Codex; X-high first-pass review of every [A] diff
 1. [X-med] Scaffold per CONVENTIONS (port 3105), schema, deterministic 10k seed (brand mix, realistic attribute distributions, integer cents, no fake reviews).
@@ -82,7 +82,21 @@ inline SVG with fixed aspect-ratio. View Transitions for listing→product.
   construction failures fall back to SQL; only the newest outstanding query is re-sent. Zero-count
   facet options stay operable. Submit buttons render until hydration (no-JS path) and a
   `<noscript>` stylesheet shows the filter form on mobile. The modal sheet has its own status.
-- Deferred (slice 6 review): A3 ordering (index fetch strictly after LCP) to be measured in slice 7;
-  cards hydrate inside the listing client boundary (art runs in the browser) to be measured in
-  slice 7/8 against the JS and INP budgets; View Transition duration uses the root default rather
-  than the brand token, and no JS cross-fade fallback for browsers without the API (slice 8).
+- Deferred (slice 6 review): View Transitions use the root duration. Brand-specific duration and a
+  cross-fade fallback for browsers without the API are tracked separately.
+- 2026-12-01 (slice 8a): The initial listing sends counts and facets to the controls and renders the
+  cards on the server. SVG descendants are opaque to hydration. The generator supplies the
+  geometry and palette, and catalogue titles are escaped before insertion. This targets
+  Lighthouse performance and LCP by reducing startup JavaScript and hydration work.
+- 2026-12-01 (slice 8a): Load the search client after the first paint and idle, or on interaction.
+  Load the client grid and FLIP on the first successful result, the mobile sheet on open, and
+  the product cart store on submit. The production chunk manifests show those modules and the
+  art generator outside the initial home, listing, and product chunks. The splits target
+  Lighthouse performance and LCP.
+- 2026-12-01 (slice 8a): Keep URL and input updates urgent. Commit results, facet counts, and
+  pagination together in a React transition. Cards keep SKU keys and memoise by their fields.
+  FLIP measures up to 24 cards and skips stationary and offscreen animations. Result updates
+  use FLIP and named View Transitions continue to handle navigation. This targets INP.
+- 2026-12-01 (slice 8a): Preload the active brand's display font from the brand layout. The
+  self-hosted faces retain their metric-adjusted fallbacks. This targets LCP and Lighthouse
+  performance while preserving font layout metrics.

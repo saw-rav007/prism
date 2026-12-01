@@ -1,9 +1,8 @@
 // Deterministic generated product art (slice 3, tier A).
 //
-// Pure function: SKU attributes -> an ArtSpec (primitive SVG shapes). ProductArt.tsx renders the
-// spec as React elements (no innerHTML), so catalogue strings are never parsed as markup. Every
-// output value is a number, a hex colour from a theme token or a fixed table, or path data built
-// from numbers. The only text that reaches the SVG is the <title>, which React escapes.
+// Pure function: SKU attributes -> an ArtSpec (primitive SVG shapes). SVG attribute values
+// are numbers, validated hex colours, fixed strings, or path data built from numbers.
+// ProductArt separately escapes the catalogue text used for the SVG title.
 //
 // DESIGN.md "Generated product art": shape family by category, palette by brand (theme `art`
 // tokens) + colour attribute, pattern by material, seeded by SKU id. The pattern family comes
