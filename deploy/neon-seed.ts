@@ -4,6 +4,7 @@
 // catalogue tables. Refuses to run twice: it stops if the catalogue tables already exist.
 import { neon } from '@neondatabase/serverless';
 import { sql } from 'drizzle-orm';
+import type { BatchItem } from 'drizzle-orm/batch';
 import { drizzle } from 'drizzle-orm/neon-http';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { attributes, categories, products, variants } from '../src/lib/db/schema.ts';
@@ -22,7 +23,7 @@ if (existing[0]?.t) {
 } else {
   const catalogue = generateCatalogue();
   const migrations = readMigrationFiles({ migrationsFolder: './drizzle' });
-  const queries = migrations.flatMap(({ sql: statements }) =>
+  const queries: BatchItem<'pg'>[] = migrations.flatMap(({ sql: statements }) =>
     statements
       .filter((statement) => statement.trim())
       .map((statement) => db.execute(sql.raw(statement))),
@@ -35,7 +36,7 @@ if (existing[0]?.t) {
     queries.push(db.insert(variants).values(catalogue.variants.slice(offset, offset + 500)));
     queries.push(db.insert(attributes).values(catalogue.attributes.slice(offset, offset + 500)));
   }
-  await db.batch(queries as [(typeof queries)[0], ...typeof queries]);
+  await db.batch(queries as [BatchItem<'pg'>, ...BatchItem<'pg'>[]]);
   console.log(`Seeded ${catalogue.variants.length} synthetic SKUs into Neon.`);
 }
 

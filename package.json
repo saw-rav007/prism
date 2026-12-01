@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start -p 3105",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p deploy/tsconfig.json --noEmit",
     "test": "vitest run",
     "e2e": "node ../_tools/heavy-lock.mjs -- playwright test",
     "seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --experimental-strip-types src/lib/db/seed-cli.ts",
