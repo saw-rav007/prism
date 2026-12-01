@@ -9,3 +9,6 @@
 - Next: Codex review of slice 6; then (Sonnet) slice 7 e2e + inp-run + proof, slice 8 perf/visual QA/docs.
 - Known: display-font preload pending; style-src still has 'unsafe-inline' (check in slice 8).
 - Blockers: none.
+- 2026-12-01 slice 6 review fixes committed (505393d). Budget meter: mode=pause (Claude 5h 62% + Codex weekly counted ahead of pace).
+  Next on resume (Sonnet): slice 7 via ONE long Codex batch (Playwright e2e: filters, URL back/forward, theme switch no CLS, axe, reduced motion; inp-run.mjs at 4x CPU throttle; scripts/proof.mjs with domain metrics skus/filterComputeP95Ms/inpMsThrottled/indexKbGz/jsKbInitialGz/facetCountPropertyTests/themes), then slice 8 perf + visual QA + README/RUNBOOK(Netlify)/CASE_STUDY/.env.example.
+- Blockers: usage (claude)
