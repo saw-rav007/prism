@@ -18,3 +18,4 @@ proof/.playwright.json
 .lighthouse-tmp/
 .proof.log
 .dod.log
+public/index/

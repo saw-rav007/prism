@@ -6,7 +6,8 @@
   "scripts": {
     "predev": "node --experimental-strip-types src/themes/build.ts",
     "dev": "next dev -p 3105",
-    "prebuild": "node --experimental-strip-types src/themes/build.ts",
+    "prebuild": "node --experimental-strip-types src/themes/build.ts && node --experimental-strip-types scripts/build-index.ts",
+    "index": "node --experimental-strip-types scripts/build-index.ts",
     "build": "next build",
     "start": "next start -p 3105",
     "lint": "eslint .",

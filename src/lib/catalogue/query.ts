@@ -132,11 +132,20 @@ export function getFeaturedCollections(brand?: Brand) {
     .orderBy(products.brand, products.category, desc(products.popularity), variants.sku);
 }
 
-export async function getListing(brand: Brand, category: string, filters: ListingParams) {
-  const scope = and(eq(products.brand, brand), eq(products.category, category));
-  const terms = filters.q.split(/\s+/).filter(Boolean);
-  const where = and(
-    scope,
+type FacetName = 'colour' | 'material' | 'size';
+
+// WHERE clause for a listing. `omit` drops one facet's own filter (disjunctive facet counts).
+// Semantics are shared with the client index engine (src/search/types.ts).
+export function listingWhere(
+  brand: Brand,
+  category: string,
+  filters: Omit<ListingParams, 'sort' | 'page'>,
+  omit?: FacetName,
+) {
+  const terms = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return and(
+    eq(products.brand, brand),
+    eq(products.category, category),
     ...terms.map((term) => {
       const contains = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
       return or(
@@ -147,14 +156,19 @@ export async function getListing(brand: Brand, category: string, filters: Listin
         ilike(attributes.size, contains),
       );
     }),
-    filters.colour.length ? inArray(attributes.colour, filters.colour) : undefined,
-    filters.material.length ? inArray(attributes.material, filters.material) : undefined,
-    filters.size.length ? inArray(attributes.size, filters.size) : undefined,
+    filters.colour.length && omit !== 'colour' ? inArray(attributes.colour, filters.colour) : undefined,
+    filters.material.length && omit !== 'material' ? inArray(attributes.material, filters.material) : undefined,
+    filters.size.length && omit !== 'size' ? inArray(attributes.size, filters.size) : undefined,
     filters.min === undefined ? undefined : gte(variants.priceCents, filters.min),
     filters.max === undefined ? undefined : lte(variants.priceCents, filters.max),
     filters.stock ? gt(variants.stock, 0) : undefined,
     filters.rating === undefined ? undefined : gte(products.ratingTenths, filters.rating),
   );
+}
+
+export async function getListing(brand: Brand, category: string, filters: ListingParams) {
+  const scope = and(eq(products.brand, brand), eq(products.category, category));
+  const where = listingWhere(brand, category, filters);
   const order = {
     popular: desc(products.popularity),
     price: asc(variants.priceCents),
