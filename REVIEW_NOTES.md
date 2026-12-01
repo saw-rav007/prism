@@ -1,6 +1,6 @@
 ﻿# Slice 6 review
 
-Reviewed `HEAD~2..HEAD~1` (ending at `eed5ba8`) against ARCHITECTURE.md, DESIGN.md Motion and Layout, and SPEC.md A3, A6, and A7.
+Reviewed `HEAD~2..HEAD~1` (ending at `eee8af0`) against ARCHITECTURE.md, DESIGN.md Motion and Layout, and SPEC.md A3, A6, and A7.
 
 1. **P2 · A delayed price edit can erase newer URL state.** (`src/components/listing/ListingApp.tsx:114`, `src/components/listing/ListingApp.tsx:142`, `src/components/listing/ListingApp.tsx:150`) The timer captures the query from the render that scheduled it. Enter a minimum, then select In stock within 300 ms. The timer replaces the new history entry with a price-only query. Back and Clear all can be overwritten the same way. Both price inputs share one timer, so editing both quickly commits only the last field. An invalid edit also leaves the previous valid timer armed. Commit both validated bounds against the latest query and invalidate pending edits on Back, Clear all, and invalid input.
 

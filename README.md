@@ -64,7 +64,7 @@ The e2e and proof scripts use the shared heavy-job lock from the parent `demos` 
 
 ## Measured status
 
-The [committed proof](proof/proof.json) (commit `a7896b9`) used a local production build with
+The [committed proof](proof/proof.json) (commit `491acbb`) used a local production build with
 seeded PGlite on a quiet machine (a Ledgerline control run just before it matched Ledgerline's own
 proof). Lighthouse simulated mobile, median of five runs per page.
 
