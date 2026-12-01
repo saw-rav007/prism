@@ -81,7 +81,7 @@ Simulated listing LCP misses the target, and the five listing runs are not stabl
 2472, 2525 and 1951 ms in the proof run (earlier runs on the same build gave 1.87 s). The observed,
 unsimulated listing LCP in the same Lighthouse trace was 280 ms on this machine. Trying other fonts,
 deferring below-fold art and inlining CSS did not move the simulated median, so it is reported as
-measured, not explained away. Also measured: 54 Vitest and 14 Playwright tests passing, 1,200
+measured, not explained away. Also measured: 54 Vitest and 12 Playwright tests passing, 1,200
 facet-count property cases, initial listing JavaScript 140.13 KiB gzip, largest per-brand index
 44.85 KiB gzip. Deployment on real Netlify and Neon is untested. See the [case study](CASE_STUDY.md).
 

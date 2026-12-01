@@ -34,7 +34,7 @@ meeting measurable performance targets.
 | Largest per-brand index | 44.85 KiB gzip | Shipped index size on disk |
 | Initial listing JavaScript | 140.13 KiB gzip | Scripts referenced by the listing HTML, excluding noModule polyfills |
 | Facet-count properties | 1,200 seeded cases | Compared against a naive filter across the brands |
-| Automated tests | 54 Vitest tests and 14 Playwright tests passed | Local proof run |
+| Automated tests | 54 Vitest tests and 12 Playwright tests passed | Local proof run |
 
 The local production build used seeded PGlite. A Ledgerline control run just before the proof
 matched Ledgerline's own committed score, so the machine was quiet.
