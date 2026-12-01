@@ -100,3 +100,13 @@ Product art uses fixed-aspect-ratio inline SVG. Named View Transitions connect l
 - 2026-12-01 (slice 8a): Preload the active brand's display font from the brand layout. The
   self-hosted faces retain their metric-adjusted fallbacks. This targets LCP and Lighthouse
   performance while preserving font layout metrics.
+
+### INP pass (2026-12-01, traced)
+- Search starts after the next paint (`afterNextPaint`), so input feedback paints first; the grid follows.
+- The first swap from server cards to client cards is committed outside `startTransition`: same-name art
+  boundaries unmounting and remounting made React run a full-page view transition. Later grid updates stay in a
+  transition typed `listing-results` (mapped to `none`); navigation keeps the shared art transition.
+- `.listing-grid` has its own compositor layer for the busy dim; facet groups are memoised; FLIP caches the
+  theme motion scale (no per-update `getComputedStyle`).
+- Display fonts use `font-display: optional` (preloaded): no late swap repaint of the LCP heading.
+- Open: listing LCP 2.465 s (target <2.0 s); the document carries 24 inline-SVG cards twice (HTML + RSC payload).

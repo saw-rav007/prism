@@ -18,3 +18,9 @@
 - 2026-12-01 slice 8a (Codex) committed: server-rendered first cards, split chunks, font preload. Proof now: Lighthouse mobile 84/89/89, TBT 408-601 ms, LCP 1.7-2.3 s, INP(4x) 248 ms, initial JS 178 KB gz.
   CALIBRATION: with the same machine load, Ledgerline (its own proof said 98) scored 85 and even Prism's static /performance page scores 84 (TBT ~600): framework chunks (react-dom 72 KB gz, next client 46 KB gz) dominate; a
   laptop under background load is ~2x slower than during the sibling proofs. So the >=95 / INP<100 targets are NOT met in this proof and must not be claimed. Re-run `npm run proof` on a quiet machine before any number is published; INP 248 ms (own code under 4x throttle) still needs work.
+- 2026-12-01 INP pass (Opus, lead): traced under 4x CPU throttle (scripts/diag/*). Causes: first server->client grid
+  swap triggered a full-page startViewTransition (~150 ms); grid commit landed before the input's paint; busy-dim repaint
+  of 24 SVGs; whole-rail re-render. Fixes 0379388 + 06ac08f. Quiet-machine proof 5374a08 (Ledgerline control 99):
+  INP(4x) 56 ms, Lighthouse 99/97/100, a11y 100, CLS 0.0006, LCP 1.996 / 2.465 (listing, MISSES <2.0) / 1.717 s.
+  Tried and reverted: experimental.inlineCss (single runs better, medians worse). Next for listing LCP: shrink the
+  listing document (art as cacheable /art/<sku>.svg images or fewer inline-SVG cards above the fold) - a design decision.
