@@ -1,0 +1,8 @@
+# Netlify detects the Next.js adapter during the build.
+# Headers come from next.config.ts and the Next.js proxy. Hosted behavior is untested.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
