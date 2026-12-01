@@ -15,3 +15,6 @@
 - 2026-12-01 slice 7 done (f77dda8 + proof commit): 12 e2e pass, A3 holds (LCP ~700ms, index fetch ~1400ms). First proof is HONEST and MISSES targets:
   Lighthouse mobile perf 81-88 (target >=95), LCP 1.7-2.1s (<2.0), TBT 385-669ms, INP throttled 344ms (<100), initial JS 183 KB gz. a11y 100, CLS 0, filter p95 1.2ms.
   Slice 8 must cut main-thread JS: likely the 24-card hydration inside ListingApp (deferred item 14), art generation in browser, TBT. Fix by keeping initial cards server-rendered.
+- 2026-12-01 slice 8a (Codex) committed: server-rendered first cards, split chunks, font preload. Proof now: Lighthouse mobile 84/89/89, TBT 408-601 ms, LCP 1.7-2.3 s, INP(4x) 248 ms, initial JS 178 KB gz.
+  CALIBRATION: with the same machine load, Ledgerline (its own proof said 98) scored 85 and even Prism's static /performance page scores 84 (TBT ~600): framework chunks (react-dom 72 KB gz, next client 46 KB gz) dominate; a
+  laptop under background load is ~2x slower than during the sibling proofs. So the >=95 / INP<100 targets are NOT met in this proof and must not be claimed. Re-run `npm run proof` on a quiet machine before any number is published; INP 248 ms (own code under 4x throttle) still needs work.
