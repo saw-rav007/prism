@@ -16,7 +16,7 @@ import {
   type SearchItem,
   type SearchQuery,
   type SearchResult,
-} from './types';
+} from './types.ts';
 
 type Bits = Uint32Array;
 

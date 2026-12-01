@@ -1,8 +1,8 @@
 // Test helpers: catalogue rows from the deterministic seed, a seeded random query generator and a
 // deliberately naive reference implementation of SearchQuery semantics (no bitsets, no indexes).
 
-import { generateCatalogue } from '@/lib/db/seed';
-import { FACETS, PAGE_SIZE, SORTS, type IndexRow, type SearchQuery, type SearchResult } from './types';
+import { generateCatalogue } from '../lib/db/seed.ts';
+import { FACETS, PAGE_SIZE, SORTS, type IndexRow, type SearchQuery, type SearchResult } from './types.ts';
 
 export function catalogueRows(): IndexRow[] {
   const { products, variants, attributes } = generateCatalogue();

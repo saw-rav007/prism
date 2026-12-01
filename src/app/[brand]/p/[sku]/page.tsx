@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AddToCart } from '@/components/cart/AddToCart';
-import { ViewTransition } from 'react';
+import { ArtTransition } from '@/components/ArtTransition';
 import { ProductArt } from '@/components/ProductArt';
 import { artTransitionName } from '@/components/ProductCard';
 import { brandDetails } from '@/lib/catalogue/brands';
@@ -42,11 +42,11 @@ export default async function ProductPage({ params }: Props) {
       </nav>
       <div className="product-layout">
         <section aria-label="Product gallery" className="gallery">
-          <ViewTransition name={artTransitionName(item.sku)}>
+          <ArtTransition name={artTransitionName(item.sku)}>
             <div className="card-art">
               <ProductArt {...item} title={`${item.title} in ${item.colour}, ${item.size}`} />
             </div>
-          </ViewTransition>
+          </ArtTransition>
           {variants.length > 1 && (
             <nav className="gallery-options" aria-label="Preview variants">
               {variants

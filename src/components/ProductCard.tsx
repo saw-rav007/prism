@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ViewTransition } from 'react';
+import { ArtTransition } from '@/components/ArtTransition';
 import type { SearchItem } from '@/search/types';
 import { formatPrice } from '@/lib/catalogue/price';
 import { ProductArt } from './ProductArt';
@@ -14,11 +14,11 @@ export function ProductCard({ item }: { item: SearchItem }) {
   return (
     <article className="product-card" data-sku={item.sku}>
       <Link href={`/${item.brand}/p/${item.sku}`} prefetch={false}>
-        <ViewTransition name={artTransitionName(item.sku)}>
+        <ArtTransition name={artTransitionName(item.sku)}>
           <div className="card-art">
             <ProductArt {...item} title={`${item.title} in ${item.colour}`} />
           </div>
-        </ViewTransition>
+        </ArtTransition>
         <div className="card-copy">
           <h3>{item.title}</h3>
           <p className="muted">

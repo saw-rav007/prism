@@ -207,7 +207,7 @@ export function ListingApp({ brand, category, path, categories, initialQuery, in
   useLayoutEffect(() => {
     const old = before.current;
     before.current = null;
-    if (!old || !gridRef.current) return;
+    if (!old || !gridRef.current || reducedMotion()) return;
     const scale = Number(getComputedStyle(gridRef.current).getPropertyValue('--prism-motion-duration-scale')) || 1;
     gridRef.current.querySelectorAll<HTMLElement>('[data-sku]').forEach((el, i) => {
       if (i >= FLIP_LIMIT) return;

@@ -15,6 +15,7 @@ attacks/out/*.tmp
 .srv.log
 proof/.vitest.json
 proof/.playwright.json
+proof/tmp/
 .lighthouse-tmp/
 .proof.log
 .dod.log
