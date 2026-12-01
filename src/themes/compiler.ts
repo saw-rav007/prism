@@ -4,7 +4,14 @@ import { brands } from '../lib/catalogue/brands.ts';
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const shadowColour = z.string().regex(/^#[0-9a-fA-F]{8}$/);
 const pixels = z.number().int().nonnegative();
-const family = z.array(z.string().regex(/^[a-zA-Z][a-zA-Z0-9 -]{0,49}$/)).min(1);
+const localFamilies = {
+  Geist: 'var(--prism-font-geist)',
+  'Instrument Serif': 'var(--prism-font-instrument-serif)',
+  'Readex Pro': 'var(--prism-font-readex-pro)',
+};
+const family = z
+  .array(z.enum(['Geist', 'Instrument Serif', 'Readex Pro', 'serif', 'sans-serif']))
+  .min(1);
 const unit = z.number().min(0).max(1);
 
 const themeSchema = z.strictObject({
@@ -64,8 +71,10 @@ function pixelsToCss(value: number) {
   return `${value}px`;
 }
 
-function fontStack(families: string[]) {
-  return families.map((name) => (name.includes(' ') ? `"${name}"` : name)).join(', ');
+function fontStack(families: z.infer<typeof family>) {
+  return families
+    .map((name) => (name === 'serif' || name === 'sans-serif' ? name : localFamilies[name]))
+    .join(', ');
 }
 
 const themeSet = z.strictObject({

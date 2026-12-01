@@ -12,7 +12,7 @@ test('compiles all token groups under each brand selector with the correct CSS v
   const blocks = [...css.matchAll(/\[data-brand="([^"]+)"\] \{([^}]+)\}/g)];
   expect(blocks.map((block) => block[1])).toEqual(Object.keys(themes));
   for (const [, , body] of blocks) {
-    expect(body?.match(/--prism-/g)).toHaveLength(26);
+    expect(body?.match(/^  --prism-[a-z-]+:/gm)).toHaveLength(26);
   }
   expect(blocks[0]?.[2]).toContain('--prism-shape-radius: 0px;');
   expect(blocks[0]?.[2]).toContain('--prism-art-pattern: topographic;');
@@ -21,7 +21,9 @@ test('compiles all token groups under each brand selector with the correct CSS v
   expect(blocks[1]?.[2]).toContain('--prism-type-tracking: -0.045em;');
   expect(blocks[1]?.[2]).toContain('--prism-motion-easing: cubic-bezier(0.2, 0, 0.2, 1);');
   expect(blocks[2]?.[2]).toContain('--prism-shape-radius: 20px;');
-  expect(blocks[2]?.[2]).toContain('--prism-type-display-family: "Trebuchet MS", sans-serif;');
+  expect(blocks[2]?.[2]).toContain(
+    '--prism-type-display-family: var(--prism-font-readex-pro), sans-serif;',
+  );
   expect(blocks[2]?.[2]).toContain('--prism-art-pattern: glaze;');
   expect(compileThemes({ paloma, nocturne, 'fern-and-flint': fernAndFlint })).toBe(css);
   // eslint-disable-next-line security/detect-non-literal-fs-filename

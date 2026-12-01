@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Prism',
+  title: { default: 'Prism', template: '%s | Prism' },
   description: 'A fictional storefront concept by Shipwright Labs.',
 };
 

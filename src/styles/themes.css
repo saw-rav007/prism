@@ -9,8 +9,8 @@
   --prism-colour-line: #c9c9ba;
   --prism-colour-sale: #923d26;
   --prism-colour-focus: #3f5634;
-  --prism-type-display-family: Georgia, serif;
-  --prism-type-body-family: system-ui, sans-serif;
+  --prism-type-display-family: var(--prism-font-instrument-serif), serif;
+  --prism-type-body-family: var(--prism-font-geist), sans-serif;
   --prism-type-display-weight: 400;
   --prism-type-tracking: -0.02em;
   --prism-type-scale-ratio: 1.25;
@@ -38,8 +38,8 @@
   --prism-colour-line: #414a5b;
   --prism-colour-sale: #ff9cba;
   --prism-colour-focus: #4df3f5;
-  --prism-type-display-family: Arial, sans-serif;
-  --prism-type-body-family: system-ui, sans-serif;
+  --prism-type-display-family: var(--prism-font-geist), sans-serif;
+  --prism-type-body-family: var(--prism-font-geist), sans-serif;
   --prism-type-display-weight: 700;
   --prism-type-tracking: -0.045em;
   --prism-type-scale-ratio: 1.2;
@@ -67,8 +67,8 @@
   --prism-colour-line: #d4bba8;
   --prism-colour-sale: #8d3c38;
   --prism-colour-focus: #963f2e;
-  --prism-type-display-family: "Trebuchet MS", sans-serif;
-  --prism-type-body-family: system-ui, sans-serif;
+  --prism-type-display-family: var(--prism-font-readex-pro), sans-serif;
+  --prism-type-body-family: var(--prism-font-readex-pro), sans-serif;
   --prism-type-display-weight: 700;
   --prism-type-tracking: -0.025em;
   --prism-type-scale-ratio: 1.25;

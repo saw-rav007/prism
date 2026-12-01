@@ -11,8 +11,8 @@
     "focus": "#4df3f5"
   },
   "type": {
-    "display-family": ["Arial", "sans-serif"],
-    "body-family": ["system-ui", "sans-serif"],
+    "display-family": ["Geist", "sans-serif"],
+    "body-family": ["Geist", "sans-serif"],
     "display-weight": 700,
     "tracking": -0.045,
     "scale-ratio": 1.2,

@@ -11,8 +11,8 @@
     "focus": "#963f2e"
   },
   "type": {
-    "display-family": ["Trebuchet MS", "sans-serif"],
-    "body-family": ["system-ui", "sans-serif"],
+    "display-family": ["Readex Pro", "sans-serif"],
+    "body-family": ["Readex Pro", "sans-serif"],
     "display-weight": 700,
     "tracking": -0.025,
     "scale-ratio": 1.25,

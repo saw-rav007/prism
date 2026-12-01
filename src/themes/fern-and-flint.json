@@ -11,8 +11,8 @@
     "focus": "#3f5634"
   },
   "type": {
-    "display-family": ["Georgia", "serif"],
-    "body-family": ["system-ui", "sans-serif"],
+    "display-family": ["Instrument Serif", "serif"],
+    "body-family": ["Geist", "sans-serif"],
     "display-weight": 400,
     "tracking": -0.02,
     "scale-ratio": 1.25,
