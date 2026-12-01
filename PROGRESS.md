@@ -1,6 +1,11 @@
 # Prism progress
 
-- 2026-12-01 slices 1+2 (Codex X-med, reviewed by lead): scaffold (port 3105), Drizzle schema, deterministic 10k seed (integer cents, synthetic rating counts, no review text), theme compiler + 3 theme JSONs. lint/typecheck/7 tests pass.
-- Known drift: themes use system font stacks; DESIGN.md wants self-hosted OFL fonts (≤2 families/brand). Fix in slice 4/8.
-- Next: slice 3 [A] SVG product-art generator.
+- 2026-12-01 slices 1+2 (Codex X-med, lead-reviewed): scaffold, schema, deterministic 10k seed, theme compiler + 3 themes.
+- slice 3 [A] product art (224a168, review fixes 1a90261). slice 4 (Codex) SSR pages + self-hosted OFL fonts (d36171e).
+- slice 5 [A] index + worker engine + /api/search + A5 property/parity tests (79efa3e, review fixes d06c573).
+- slice 6 [A] client listing: URL state, facets, instant search, coalescing, aria-live, FLIP, View Transitions (eed5ba8).
+  Browser check (next start, Chromium): filters/search/back work, worker answers queries, no console/CSP errors,
+  listing JS ~145 KB encoded. 50 unit tests pass.
+- Next: Codex review of slice 6; then (Sonnet) slice 7 e2e + inp-run + proof, slice 8 perf/visual QA/docs.
+- Known: display-font preload pending; style-src still has 'unsafe-inline' (check in slice 8).
 - Blockers: none.
