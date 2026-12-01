@@ -24,3 +24,5 @@
   INP(4x) 56 ms, Lighthouse 99/97/100, a11y 100, CLS 0.0006, LCP 1.996 / 2.465 (listing, MISSES <2.0) / 1.717 s.
   Tried and reverted: experimental.inlineCss (single runs better, medians worse). Next for listing LCP: shrink the
   listing document (art as cacheable /art/<sku>.svg images or fewer inline-SVG cards above the fold) - a design decision.
+- 2026-12-01 option (b) tried (deferred below-fold art, Codex X-high): e2e 14/14, but quiet-machine proof (Ledgerline control 99) listing LCP 2.480 s (was 2.465): NO gain, INP 72 ms (was 56). Not merged: kept on local branch `prism-defer-art` (a92d38b).
+  Finding: listing LCP is bimodal under Lighthouse simulation (single runs 1.87 s or 2.47 s with identical observed LCP ~250 ms and same FCP), so the median flips on a model quirk, not on document size. Next idea needs a decision, not more tuning.
