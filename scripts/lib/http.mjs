@@ -96,10 +96,12 @@ export async function measureInitialJs(baseURL, listing) {
   const { body } = await getPage(baseURL, listing);
   const html = new TextDecoder().decode(body);
   // Match external script tags in the SSR document. Next escapes the HTML in its inline payload.
+  // noModule scripts (Next's legacy polyfills, ~39 KB gz) are skipped: module-capable browsers
+  // never download them, so they are not initial JS for any browser the budget targets.
   const urls = new Set(
-    Array.from(html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"[^>]*>/gi), ([, src]) =>
-      new URL(src.replaceAll('&amp;', '&'), baseURL),
-    ).map((url) => url.href),
+    Array.from(html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"[^>]*>/gi))
+      .filter(([tag]) => !/\snomodule\b/i.test(tag))
+      .map(([, src]) => new URL(src.replaceAll('&amp;', '&'), baseURL).href),
   );
   if (!urls.size) throw new Error('The listing HTML did not contain external scripts');
   let bytes = 0;

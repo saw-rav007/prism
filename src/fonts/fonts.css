@@ -20,7 +20,7 @@
   src: url('/fonts/instrument-serif-italic-latin.woff2') format('woff2');
   font-style: italic;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional; /* display font: preloaded; no late swap repaint of the LCP heading */
 }
 
 @font-face {
@@ -36,7 +36,7 @@
   font-family: 'Readex Pro';
   src: url('/fonts/readex-pro-latin.woff2') format('woff2');
   font-weight: 160 700;
-  font-display: swap;
+  font-display: optional; /* display font: preloaded; no late swap repaint of the LCP heading */
 }
 
 @font-face {
